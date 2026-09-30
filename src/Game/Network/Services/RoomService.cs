@@ -613,6 +613,7 @@ namespace Netsphere.Network.Services
 
 
             room.GameRuleManager.GameRule.OnScoreKill(killer, null, plr, message.Score.Weapon);
+            MissionService.OnWeaponKill(killer, message.Score.Weapon);
         }
 
         [MessageHandler(typeof(CScoreKillAssistReqMessage))]

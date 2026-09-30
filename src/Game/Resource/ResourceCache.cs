@@ -49,6 +49,9 @@ namespace Netsphere.Resource
 
             Logger.Info("Caching: GameTempos");
             GetGameTempos();
+
+            Logger.Info("Caching: Tasks");
+            GetTasks();
         }
 
         public IReadOnlyList<ChannelInfo> GetChannels()
@@ -200,6 +203,18 @@ namespace Netsphere.Resource
                     dict[entry.Number] = entry;
                 value = dict;
                 _cache.Set(ResourceCacheType.ItemRewards, value);
+            }
+            return value;
+        }
+
+        public IReadOnlyList<TaskInfo> GetTasks()
+        {
+            var value = _cache.Get<IReadOnlyList<TaskInfo>>(ResourceCacheType.Tasks);
+            if (value == null)
+            {
+                Logger.Debug("Caching...");
+                value = _loader.LoadTasks().ToList();
+                _cache.Set(ResourceCacheType.Tasks, value);
             }
             return value;
         }

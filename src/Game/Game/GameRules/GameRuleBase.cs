@@ -368,6 +368,7 @@ namespace Netsphere.Game.GameRules
                             else
                                 plr.stats.Loss++;
                             AccumulateModeStats(plr, plr == brFirst);
+                            Network.Services.MissionService.OnGamePlayed(plr, GameRule, (int)Room.Options.MatchKey.Map);
                         }
                     }
 

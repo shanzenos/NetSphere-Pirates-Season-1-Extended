@@ -11,6 +11,7 @@ namespace Netsphere.Resource
         Exp,
         Maps,
         GameTempo,
-        ItemRewards
+        ItemRewards,
+        Tasks
     }
 }
