@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,6 +6,7 @@ using BlubLib.IO;
 using ExpressMapper.Extensions;
 using Netsphere.Network;
 using Netsphere.Network.Message.GameRule;
+using NLog;
 
 namespace Netsphere.Game.GameRules
 {
@@ -29,6 +30,7 @@ namespace Netsphere.Game.GameRules
 
         private Player LastChaser;
 
+        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
         private readonly List<Player> _forcedSpectators = new List<Player>();
 
         public override GameRule GameRule => GameRule.Chaser;
@@ -357,6 +359,7 @@ namespace Netsphere.Game.GameRules
 
         public void ParkIntruder(Player plr)
         {
+            Logger.Info($"[Chaser] <Room {Room.Id}> ParkIntruder {plr.Account.Nickname} waitingNext={_waitingNextChaser} chaser={Chaser?.Account.Nickname}");
             plr.RoomInfo.State = PlayerState.Dead;
 
             if (!_forcedSpectators.Contains(plr))
@@ -377,6 +380,7 @@ namespace Netsphere.Game.GameRules
             if (Chaser != null)
                 GetRecord(Chaser).ChaserCount++;
 
+            Logger.Info($"[Chaser] <Room {Room.Id}> RoundEnd chaser={Chaser?.Account.Nickname} roundTime={RoundTime} spectators={string.Join(",", _forcedSpectators.Select(p => p.Account.Nickname))} states={string.Join(",", Room.TeamManager.PlayersPlaying.Select(p => p.Account.Nickname + ":" + p.RoomInfo.State))}");
             _roundComplete = true;
             _waitingNextChaser = true;
             _nextChaserTimer = TimeSpan.Zero;
@@ -402,6 +406,7 @@ namespace Netsphere.Game.GameRules
 
         public void NextChaser()
         {
+            Logger.Info($"[Chaser] <Room {Room.Id}> NextChaser spectators={string.Join(",", _forcedSpectators.Select(p => p.Account.Nickname))} playing={Room.TeamManager.PlayersPlaying.Count()}");
             _roundComplete = false;
 
             _scoringDisabled = false;
@@ -456,6 +461,7 @@ namespace Netsphere.Game.GameRules
                 plr.RoomInfo.State = PlayerState.Alive;
 
             LastChaser = Chaser;
+            Logger.Info($"[Chaser] <Room {Room.Id}> New chaser {Chaser.Account.Nickname} roundTime={_chaserRoundTime}");
 
             if (GetPlayersAlive() == null)
             {
