@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
 using BlubLib.DotNetty.Handlers.MessageHandling;
 using DotNetty.Transport.Bootstrapping;
@@ -9,6 +10,7 @@ using DotNetty.Transport.Channels;
 using DotNetty.Transport.Channels.Sockets;
 using ProudNet.Codecs;
 using ProudNet.Handlers;
+using ProudNet.Serialization.Messages;
 
 namespace ProudNet
 {
@@ -18,6 +20,7 @@ namespace ProudNet
         private IEventLoopGroup _listenerEventLoopGroup;
         private IEventLoopGroup _workerEventLoopGroup;
         private IChannel _listenerChannel;
+        private Timer _retryTimer;
         private readonly ConcurrentDictionary<uint, ProudSession> _sessions = new ConcurrentDictionary<uint, ProudSession>();
         private readonly ConcurrentDictionary<uint, ProudSession> _sessionsByUdpId = new ConcurrentDictionary<uint, ProudSession>();
 
@@ -153,7 +156,57 @@ namespace ProudNet
             }
 
             IsRunning = true;
+            _retryTimer = new Timer(_ => RetryUdpOrHolepunchIfRequired(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
             OnStarted();
+        }
+
+        private void RetryUdpOrHolepunchIfRequired()
+        {
+            if (_disposed || !IsRunning || !UdpSocketManager.IsRunning)
+                return;
+
+            try
+            {
+                var now = DateTimeOffset.Now;
+                foreach (var group in P2PGroupManager.Values)
+                {
+                    foreach (var member in group.Members.Values)
+                    {
+                        // ask the client for a new udp socket when the udp relay is not working
+                        if (member.Session.UdpSocket != null && !member.Session.UdpEnabled)
+                        {
+                            var socket = UdpSocketManager.NextSocket();
+                            member.Session.UdpSocket = socket;
+                            member.Session.HolepunchMagicNumber = Guid.NewGuid();
+                            member.SendAsync(new S2C_RequestCreateUdpSocketMessage(
+                                new IPEndPoint(UdpSocketManager.Address, ((IPEndPoint)socket.Channel.LocalAddress).Port)));
+                        }
+
+                        if (!group.AllowDirectP2P)
+                            continue;
+
+                        foreach (var stateA in member.ConnectionStates.Values)
+                        {
+                            var stateB = stateA.RemotePeer.ConnectionStates.GetValueOrDefault(member.HostId);
+                            if (stateB == null || !stateA.IsInitialized || stateA.HolepunchSuccess ||
+                                !member.Session.UdpEnabled || !stateA.RemotePeer.Session.UdpEnabled ||
+                                now - stateA.LastHolepunch < Configuration.HolepunchTimeout)
+                                continue;
+
+                            // tell both clients to restart the p2p handshake
+                            stateA.JitTriggered = stateB.JitTriggered = false;
+                            stateA.PeerUdpHolepunchSuccess = stateB.PeerUdpHolepunchSuccess = false;
+                            stateA.LastHolepunch = stateB.LastHolepunch = now;
+                            member.SendAsync(new RenewP2PConnectionStateMessage(stateA.RemotePeer.HostId));
+                            stateA.RemotePeer.SendAsync(new RenewP2PConnectionStateMessage(member.HostId));
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                RaiseError(new ErrorEventArgs(ex));
+            }
         }
 
         public void Dispose()
@@ -164,6 +217,7 @@ namespace ProudNet
             _disposed = true;
 
             OnStopping();
+            _retryTimer?.Dispose();
             UdpSocketManager.Dispose();
             _listenerChannel.CloseAsync().WaitEx();
             _listenerEventLoopGroup.ShutdownGracefullyAsync().WaitEx();

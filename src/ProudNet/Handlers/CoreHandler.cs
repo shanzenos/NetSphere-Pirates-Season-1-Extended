@@ -111,10 +111,10 @@ namespace ProudNet.Handlers
         public void ReliableRelayHandler(IChannel channel, ProudSession session, ReliableRelay1Message message)
         {
             if (session.P2PGroup == null){return;}
-            foreach (var destination in message.Destination)//this is bugging --> destinations are fucked for ex damage and other weird stuff like hp display
+            foreach (var destination in message.Destination.Where(d => d.HostId != session.HostId))
             {
                 if (session.P2PGroup == null){return;}
-                if (!session.P2PGroup.Members.ContainsKey(destination.HostId)){return;}       
+                if (!session.P2PGroup.Members.ContainsKey(destination.HostId)){continue;}
                 var target = _server.Sessions.GetValueOrDefault(destination.HostId);
                 target?.SendAsync(new ReliableRelay2Message(new RelayDestinationDto(session.HostId, destination.FrameNumber), message.Data));
             }
@@ -123,10 +123,10 @@ namespace ProudNet.Handlers
         [MessageHandler(typeof(UnreliableRelay1Message))] //Handles RT/Relay'd UDP messages --> client2server2client
         public void UnreliableRelayHandler(IChannel channel, ProudSession session, UnreliableRelay1Message message)
         {
-            foreach (var destination in message.Destination)//this is bugging --> destinations are fucked for ex chat/damage/hp display
+            foreach (var destination in message.Destination.Where(id => id != session.HostId))
             {
-                if (session.P2PGroup == null){return;}          
-                if (!session.P2PGroup.Members.ContainsKey(destination)){return;}
+                if (session.P2PGroup == null){return;}
+                if (!session.P2PGroup.Members.ContainsKey(destination)){continue;}
                 var target = _server.Sessions.GetValueOrDefault(destination);
                 target?.SendUdpIfAvailableAsync(new UnreliableRelay2Message(session.HostId, message.Data));
             }
@@ -152,36 +152,31 @@ namespace ProudNet.Handlers
             session.SendUdpAsync(new NotifyClientServerUdpMatchedMessage(message.MagicNumber)); //matches, right client, right connection
         }
 
-        [MessageHandler(typeof(PeerUdp_ServerHolepunchMessage))] //prepare p2p #3
-        public void PeerUdp_ServerHolepunch(IChannel channel, ProudSession session, PeerUdp_ServerHolepunchMessage message)
-        {
-            if (!session.UdpEnabled || !_server.UdpSocketManager.IsRunning)
-                return;
-            var target = session.P2PGroup?.Members.GetValueOrDefault(message.HostId)?.Session;
-            if (target == null || !target.UdpEnabled)
-                return;
-            session.SendUdpAsync(new PeerUdp_ServerHolepunchAckMessage(message.MagicNumber, target.UdpEndPoint, target.HostId));
-        }
-
         [MessageHandler(typeof(PeerUdp_NotifyHolepunchSuccessMessage))] //request holepunch --> results in ServerHandler.cs
         public void PeerUdp_NotifyHolepunchSuccess(IChannel channel, ProudSession session, PeerUdp_NotifyHolepunchSuccessMessage message)
         {
             if (!session.UdpEnabled || !_server.UdpSocketManager.IsRunning)
                 return;
 
-            var A = session.P2PGroup?.Members[session.HostId];
-            var B = session.P2PGroup?.Members[message.HostId];
-            var connectionStateA = A.ConnectionStates.GetValueOrDefault(message.HostId);
-            var connectionStateB = connectionStateA.RemotePeer.ConnectionStates[session.HostId];
+            var group = session.P2PGroup;
+            var A = group?.Members.GetValueOrDefault(session.HostId);
+            var B = group?.Members.GetValueOrDefault(message.HostId);
+            if (A == null || B == null)
+                return;
 
-            connectionStateA.RemotePeer.EndPoint = message.EndPoint;              //save endpoints
-            connectionStateA.RemotePeer.LocalEndPoint = message.LocalEndPoint;    //save endpoints
+            var connectionStateA = A.ConnectionStates.GetValueOrDefault(message.HostId);
+            var connectionStateB = B.ConnectionStates.GetValueOrDefault(session.HostId);
+            if (connectionStateA == null || connectionStateB == null)
+                return;
+
+            connectionStateA.LocalEndPoint = message.LocalEndPoint;    //group A's own endpoints
+            connectionStateA.EndPoint = message.EndPoint;
             connectionStateA.PeerUdpHolepunchSuccess = true;                            //ready
 
             if (connectionStateB.PeerUdpHolepunchSuccess) //false at first, but then true for second client -> both clients are ready for holepunch
             {
-                A.SendAsync(new RequestP2PHolepunchMessage(message.HostId, B.Session.UdpLocalEndPoint, new IPEndPoint(connectionStateA.RemotePeer.EndPoint.Address, connectionStateB.RemotePeer.LocalEndPoint.Port)));
-                B.Session.SendAsync(new RequestP2PHolepunchMessage(session.HostId, A.Session.UdpLocalEndPoint, new IPEndPoint(connectionStateB.RemotePeer.EndPoint.Address, connectionStateA.RemotePeer.LocalEndPoint.Port)));
+                A.SendAsync(new RequestP2PHolepunchMessage(message.HostId, connectionStateB.LocalEndPoint, connectionStateB.EndPoint));
+                B.Session.SendAsync(new RequestP2PHolepunchMessage(session.HostId, connectionStateA.LocalEndPoint, connectionStateA.EndPoint));
             }
         }
     }

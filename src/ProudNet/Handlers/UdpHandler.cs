@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
@@ -54,6 +55,18 @@ namespace ProudNet.Handlers
 
                 if (session.UdpSocket != _socket)
                     return;
+
+                //send back to the peer socket with its own public address
+                if (message.Content.GetByte(0) == (byte)ProudCoreOpCode.PeerUdp_ServerHolepunch)
+                {
+                    var peerHolepunch = (PeerUdp_ServerHolepunchMessage)CoreMessageDecoder.Decode(message.Content);
+                    var target = session.P2PGroup?.Members.GetValueOrDefault(peerHolepunch.HostId)?.Session;
+                    if (session.UdpEnabled && target != null && target.UdpEnabled)
+                        session.UdpSocket.SendAsync(
+                            new PeerUdp_ServerHolepunchAckMessage(peerHolepunch.MagicNumber, message.EndPoint, target.HostId),
+                            message.EndPoint);
+                    return;
+                }
 
                 session.Channel.Pipeline.Context<ProudFrameDecoder>().FireChannelRead(message.Content.Retain());
             }

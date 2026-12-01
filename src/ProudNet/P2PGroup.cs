@@ -70,6 +70,7 @@ namespace ProudNet
 
             var session = memberToLeave.Session;
             session.P2PGroup = null;
+            memberToLeave.ConnectionStates.Clear();
             session.SendAsync(new P2PGroup_MemberLeaveMessage(hostId, HostId));
 
             foreach (var member in _members.Values.Where(entry => entry.HostId != hostId))

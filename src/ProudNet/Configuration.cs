@@ -17,6 +17,7 @@ namespace ProudNet
         public FallbackMethod FallbackMethod { get; set; }
         public uint MessageMaxLength { get; set; }
         public TimeSpan IdleTimeout { get; set; }
+        public TimeSpan HolepunchTimeout { get; set; }
         public DirectP2PStartCondition DirectP2PStartCondition { get; set; }
         public uint OverSendSuspectingThresholdInBytes { get; set; }
         public bool EnableNagleAlgorithm { get; set; }
@@ -39,6 +40,7 @@ namespace ProudNet
             FallbackMethod = FallbackMethod.None;
             MessageMaxLength = 65000;
             IdleTimeout = TimeSpan.FromMilliseconds(5000);
+            HolepunchTimeout = TimeSpan.FromSeconds(30);
             DirectP2PStartCondition = DirectP2PStartCondition.Jit;
             OverSendSuspectingThresholdInBytes = 15360;
             EnableNagleAlgorithm = true;
