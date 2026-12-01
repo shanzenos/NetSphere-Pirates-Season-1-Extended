@@ -26,11 +26,18 @@ namespace Netsphere.Network.Services
         {
             var plr = session.Player;
 
+            var gameRule = plr.Room.GameRuleManager.GameRule;
+
             plr.Room.Broadcast(new SEnterPlayerAckMessage(plr.Account.Id, plr.Account.Nickname,
                 (byte)plr.RoomInfo.Team.Team, plr.RoomInfo.Mode, (int)plr.TotalExperience));
             session.SendAsync(new SChangeMasterAckMessage(plr.Room.Master.Account.Id));
             session.SendAsync(new SChangeRefeReeAckMessage(plr.Room.Host.Account.Id));
-            plr.Room.BroadcastBriefing();
+
+            // If it's a chaser room, don't send briefing on join, only send it to the player joining mid-match
+            if (gameRule.GameRule == GameRule.Chaser && gameRule.StateMachine.IsInState(GameRuleState.Playing))
+                plr.Room.SendBriefing(plr);
+            else
+                plr.Room.BroadcastBriefing();
         }
 
         [MessageHandler(typeof(CMakeRoomReqMessage))]
@@ -360,16 +367,6 @@ namespace Netsphere.Network.Services
         public void CEventMessageReq(GameSession session, CEventMessageReqMessage message)
         {
             var plr = session.Player;
-            plr.Room.Broadcast(new SEventMessageAckMessage(message.Event, session.Player.Account.Id, message.Unk1, message.Value, ""));
-            //if (message.Event == GameEventMessage.BallReset && plr == plr.Room.Host)
-            //{
-            //    plr.Room.Broadcast(new SEventMessageAckMessage(GameEventMessage.BallReset, 0, 0, 0, ""));
-            //    return;
-            //}
-
-            //if (message.Event != GameEventMessage.StartGame)
-            //    return;
-
             var intruding = plr.Room.GameRuleManager.GameRule.StateMachine.IsInState(GameRuleState.Playing) && plr.RoomInfo.State == PlayerState.Lobby;
 
             if (intruding)

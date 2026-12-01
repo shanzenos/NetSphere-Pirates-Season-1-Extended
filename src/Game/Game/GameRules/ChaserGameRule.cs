@@ -19,6 +19,8 @@ namespace Netsphere.Game.GameRules
         private readonly Random _random = new Random();
 
         private TimeSpan _chaserRoundTime; // Time allowed per round
+        private TimeSpan _chaserRawTime;
+        private int _chaserRounds;
         public TimeSpan _chaserTimer; // Timer for current chaser
         private TimeSpan _nextChaserTimer; // Countdown until next chaser selection
 
@@ -68,6 +70,7 @@ namespace Netsphere.Game.GameRules
                 .OnEntry(() =>
                 {
                     _waitingNextChaser = true;
+                    _chaserRounds = 0;
                     NextChaser();
                     notInitialBriefing = true;
                 });
@@ -220,6 +223,8 @@ namespace Netsphere.Game.GameRules
         }
 
         public TimeSpan ChaserRoundTime => _chaserRoundTime;
+        public TimeSpan ChaserRawTime => _chaserRawTime;
+        public int ChaserRounds => _chaserRounds;
         public TimeSpan ChaserElapsed => _chaserTimer;
 
         public override PlayerRecord GetPlayerRecord(Player plr)
@@ -365,14 +370,14 @@ namespace Netsphere.Game.GameRules
             if (!_forcedSpectators.Contains(plr))
                 _forcedSpectators.Add(plr);
 
-            Room.Broadcast(new SEnterPlayerAckMessage(plr.Account.Id, plr.Account.Nickname,
-                (byte)plr.RoomInfo.Team.Team, plr.RoomInfo.Mode, (int)plr.TotalExperience));
-
             var timeState = StateMachine.IsInState(GameRuleState.Neutral)
                 ? GameTimeState.Neutral
                 : GameTimeState.FirstHalf;
             plr.Session.SendAsync(new SRefreshGameRuleInfoAckMessage(GameState.Playing, timeState,
                 (int)RoundTime.TotalMilliseconds));
+
+            // Client chaser timer only ticks once loaded, so resend the briefing with the current elapsed time
+            Room.SendBriefing(plr);
         }
         
         public void RoundEnd()
@@ -422,17 +427,15 @@ namespace Netsphere.Game.GameRules
                 spectator.RoomInfo.State = PlayerState.Alive;
                 Room.Broadcast(new SPlayerGameModeChangeAckMessage(spectator.Account.Id, PlayerGameMode.Normal));
 
-                Room.Broadcast(new SEnterPlayerAckMessage(spectator.Account.Id, spectator.Account.Nickname,
-                    (byte)spectator.RoomInfo.Team.Team, PlayerGameMode.Normal, (int)spectator.TotalExperience));
-
                 spectator.Session?.SendAsync(new SBeginRoundAckMessage());
             }
 
             //Round duration based on player count, TODO: Needs adjusting to specific times per player #
-            _chaserRoundTime = Room.Players.Count < 7
+            _chaserRawTime = Room.Players.Count < 7
                 ? TimeSpan.FromSeconds(60)
                 : TimeSpan.FromSeconds(Room.Players.Count * 10);
-            _chaserRoundTime += TimeSpan.FromSeconds(Chaser != null ? 3 : 6);
+            _chaserRoundTime = _chaserRawTime + TimeSpan.FromSeconds(_chaserRounds == 0 ? 7 : 4);
+            _chaserRounds++;
 
             var chaserCandidates = Room.TeamManager.PlayersPlaying.ToList();
             _chaserTimer = TimeSpan.Zero;
@@ -588,11 +591,11 @@ internal class ChaserBriefing : Briefing
                 .Select(player => (long)player.Account.Id)
                 .ToList();
 
-            Unk6 = 1;
+            Unk6 = gameRule.ChaserRounds <= 1 ? 1 : 0;
 
             Unk3 = (int)gameRule.ChaserElapsed.TotalMilliseconds;
             Unk4 = (int)gameRule.ChaserRoundTime.TotalMilliseconds;
-            Unk5 = (int)gameRule.ChaserRoundTime.TotalMilliseconds;
+            Unk5 = (int)gameRule.ChaserRawTime.TotalMilliseconds;
 
             w.Write(CurrentChaser);
             w.Write(CurrentChaserTarget);

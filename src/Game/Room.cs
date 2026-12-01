@@ -475,6 +475,12 @@ namespace Netsphere
             Broadcast(new SBriefingAckMessage(isResult, false, gameRule.Briefing.ToArray(isResult)));
 
         }
+        public void SendBriefing(Player plr)
+        {
+            var gameRule = GameRuleManager.GameRule;
+            plr.Session?.SendAsync(new SBriefingAckMessage(false, false, gameRule.Briefing.ToArray(false)));
+        }
+
         public void BroadcastBriefing(Player plr)
         {
             bool isResult = false;
@@ -484,7 +490,8 @@ namespace Netsphere
 
             if (gameRule.GameRule == GameRule.Chaser && isPlaying && gameRule.notInitialBriefing)
             {
-                //Player intruding, dont send Briefing and fire off ParkIntruder function
+                //Player intruding, ParkIntruder sends the briefing to the intruder only
+                //Don't broadcast the briefing to the entire room
                 ((Netsphere.Game.GameRules.ChaserGameRule)gameRule).ParkIntruder(plr);
             }
             // Use IntrudeCompleted function, do not send briefing mid-match for Captain either
