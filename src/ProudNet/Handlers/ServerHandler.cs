@@ -30,13 +30,48 @@ namespace ProudNet.Handlers
                 return;
 
             connectionState.IsJoined = true;
-            var connectionStateB = connectionState.RemotePeer.ConnectionStates[session.HostId];
-            if (connectionStateB.IsJoined)
+            var connectionStateB = connectionState.RemotePeer.ConnectionStates.GetValueOrDefault(session.HostId);
+            if (connectionStateB?.IsJoined == true)
             {
+                connectionState.IsInitialized = connectionStateB.IsInitialized = true;
+                connectionState.LastHolepunch = connectionStateB.LastHolepunch = DateTimeOffset.Now;
                 remotePeer.SendAsync(new P2PRecycleCompleteMessage(connectionState.RemotePeer.HostId));  //something
                 connectionState.RemotePeer.SendAsync(new P2PRecycleCompleteMessage(session.HostId));     //something
             }
         }
+
+        [MessageHandler(typeof(P2P_NotifyDirectP2PDisconnectedMessage))] // client loses P2P connection msg
+        public void P2P_NotifyDirectP2PDisconnected(ProudSession session, P2P_NotifyDirectP2PDisconnectedMessage message)
+        {
+            var remotePeer = session.P2PGroup?.Members.GetValueOrDefault(session.HostId);
+            var stateA = remotePeer?.ConnectionStates.GetValueOrDefault(message.RemotePeerHostId);
+            var stateB = stateA?.RemotePeer.ConnectionStates.GetValueOrDefault(session.HostId);
+
+            if (stateA?.HolepunchSuccess == true)
+            {
+                stateA.HolepunchSuccess = false;
+                stateA.RemotePeer.SendAsync(new P2P_NotifyDirectP2PDisconnected2Message(session.HostId, message.Reason));
+            }
+
+            if (stateB?.HolepunchSuccess == true)
+                stateB.HolepunchSuccess = false;
+
+            if (stateA != null)
+                stateA.JitTriggered = stateA.PeerUdpHolepunchSuccess = false;
+            if (stateB != null)
+                stateB.JitTriggered = stateB.PeerUdpHolepunchSuccess = false;
+        }
+
+        [MessageHandler(typeof(NotifyUdpToTcpFallbackByClientMessage))] // client fallback to TCP relay
+        public void NotifyUdpToTcpFallbackByClient(ProudServer server, ProudSession session)
+        {
+            session.UdpEnabled = false;
+            server.SessionsByUdpId.Remove(session.UdpSessionId);
+        }
+
+        [MessageHandler(typeof(ReportC2CUdpMessageCountMessage))]
+        public void ReportC2CUdpMessageCount()
+        { }
 
         [MessageHandler(typeof(NotifyP2PHolepunchSuccessMessage))] //result from RequestP2PHolepunchMessage, connect because local
         public void NotifyP2PHolepunchSuccess(ProudSession session, NotifyP2PHolepunchSuccessMessage message)
@@ -127,7 +162,7 @@ namespace ProudNet.Handlers
         [MessageHandler(typeof(C2S_RequestCreateUdpSocketMessage))] //udp relay --> request udp socket for udp relay and/or p2p
         public void C2S_RequestCreateUdpSocket(ProudServer server, ProudSession session)
         {
-            if (session.P2PGroup == null || !server.UdpSocketManager.IsRunning)
+            if (session.P2PGroup == null || session.UdpEnabled || !server.UdpSocketManager.IsRunning)
                 return;
             var socket = server.UdpSocketManager.NextSocket();
 
@@ -141,7 +176,7 @@ namespace ProudNet.Handlers
         [MessageHandler(typeof(C2S_CreateUdpSocketAckMessage))] //client has created a new socket available for p2p
         public void C2S_CreateUdpSocketAck(ProudServer server, ProudSession session, C2S_CreateUdpSocketAckMessage message)
         {
-            if (session.P2PGroup == null || !server.UdpSocketManager.IsRunning)
+            if (session.P2PGroup == null || session.UdpSocket == null || session.UdpEnabled || !server.UdpSocketManager.IsRunning)
                 return;
 
             //Logger<>.Debug($"Client:{session.HostId} - Starting server holepunch");
