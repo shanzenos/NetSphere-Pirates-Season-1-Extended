@@ -50,8 +50,11 @@ namespace Netsphere.Resource
             Logger.Info("Caching: GameTempos");
             GetGameTempos();
 
-            Logger.Info("Caching: Tasks");
-            GetTasks();
+            if (Config.Instance.EnableMissions)
+            {
+                Logger.Info("Caching: Tasks");
+                GetTasks();
+            }
         }
 
         public IReadOnlyList<ChannelInfo> GetChannels()

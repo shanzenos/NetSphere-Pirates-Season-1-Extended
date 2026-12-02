@@ -61,6 +61,9 @@ namespace Netsphere
         [JsonProperty("packet_logging")]
         public bool PacketLogging { get; set; }
 
+        [JsonProperty("enable_missions")]
+        public bool EnableMissions { get; set; }
+
         [JsonProperty("database")]
         public DatabasesConfig Database { get; set; }
 
@@ -96,6 +99,7 @@ namespace Netsphere
             SaveInterval = TimeSpan.FromMinutes(1);
             NoobMode = false;
             PacketLogging = false;
+            EnableMissions = true;
             Database = new DatabasesConfig();
             Game = new GameSettings();
         }

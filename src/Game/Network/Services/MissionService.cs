@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -22,6 +22,9 @@ namespace Netsphere.Network.Services
 
         public static async Task SendMissionInfo(GameSession session)
         {
+            if (!Config.Instance.EnableMissions)
+                return;
+
             var plr = session.Player;
             if (plr == null)
                 return;
@@ -62,6 +65,9 @@ namespace Netsphere.Network.Services
         [MessageHandler(typeof(CTaskRequestReqMessage))]
         public async Task TaskRequestReq(GameSession session, CTaskRequestReqMessage message)
         {
+            if (!Config.Instance.EnableMissions)
+                return;
+
             var plr = session.Player;
             if (plr == null)
             {
@@ -134,6 +140,9 @@ namespace Netsphere.Network.Services
         [MessageHandler(typeof(CTaskNotifyReqMessage))]
         public async Task TaskNotifyReq(GameSession session, CTaskNotifyReqMessage message)
         {
+            if (!Config.Instance.EnableMissions)
+                return;
+
             var plr = session.Player;
             if (plr == null)
                 return;
@@ -238,7 +247,7 @@ namespace Netsphere.Network.Services
         private static void Advance(Player plr, string checker, string data, int amount,
             Func<Resource.TaskInfo, bool> extra = null)
         {
-            if (plr?.Account == null || plr.Session == null)
+            if (!Config.Instance.EnableMissions || plr?.Account == null || plr.Session == null)
                 return;
 
             try
