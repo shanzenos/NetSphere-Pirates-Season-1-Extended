@@ -55,6 +55,10 @@ namespace Netsphere
         [JsonConverter(typeof(TimeSpanConverter))]
         public TimeSpan SaveInterval { get; set; }
 
+        [JsonProperty("currency_sync_interval")]
+        [JsonConverter(typeof(TimeSpanConverter))]
+        public TimeSpan CurrencySyncInterval { get; set; }
+
         [JsonProperty("noob_mode")]
         public bool NoobMode { get; set; }
 
@@ -97,6 +101,7 @@ namespace Netsphere
             SecurityLevel = SecurityLevel.User;
             AuthAPI = new AuthAPI();
             SaveInterval = TimeSpan.FromMinutes(1);
+            CurrencySyncInterval = TimeSpan.FromSeconds(5);
             NoobMode = false;
             PacketLogging = false;
             EnableMissions = true;

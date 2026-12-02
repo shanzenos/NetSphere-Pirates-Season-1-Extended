@@ -36,6 +36,7 @@ namespace Netsphere.Network
 
         private TimeSpan _mailBoxCheckTimer;
         private TimeSpan _saveTimer;
+        private TimeSpan _currencySyncTimer;
 
         public CommandManager CommandManager { get; }
         public PlayerManager PlayerManager { get; }
@@ -312,6 +313,43 @@ namespace Netsphere.Network
             DropDeadSessions(delta);
 
             // ToDo Use another thread for this?
+
+            // AP/PEN Currency sync logic
+            if (Config.Instance.CurrencySyncInterval > TimeSpan.Zero)
+            {
+                _currencySyncTimer = _currencySyncTimer.Add(delta);
+                if (_currencySyncTimer >= Config.Instance.CurrencySyncInterval)
+                {
+                    _currencySyncTimer = TimeSpan.Zero;
+
+                    try
+                    {
+                        using (var db = GameDatabase.Open())
+                        {
+                            foreach (var plr in PlayerManager.Where(plr => plr.IsLoggedIn()))
+                            {
+                                try
+                                {
+                                    plr.SyncCurrency(db);
+                                }
+                                catch (Exception ex)
+                                {
+                                    Logger.Error()
+                                        .Account(plr)
+                                        .Exception(ex)
+                                        .Message("Failed to sync player currency")
+                                        .Write();
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Error().Exception(ex).Message("Failed to sync player currency").Write();
+                    }
+                }
+            }
+
             _saveTimer = _saveTimer.Add(delta);
             if (_saveTimer >= Config.Instance.SaveInterval)
             {

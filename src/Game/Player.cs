@@ -1,4 +1,5 @@
-﻿using System.Collections.Concurrent;
+﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Data;
@@ -29,6 +30,8 @@ namespace Netsphere
         private uint _totalDeaths;
         private uint _pen;
         private uint _ap;
+        private uint _syncedPen;
+        private uint _syncedAp;
         private uint _coins1;
         private uint _coins2;
 
@@ -176,6 +179,8 @@ namespace Netsphere
             _totalExperience = (uint)dto.TotalExperience;
             _pen = (uint)dto.PEN;
             _ap = (uint)dto.AP;
+            _syncedPen = _pen;
+            _syncedAp = _ap;
             _coins1 = (uint)dto.Coins1;
             _coins2 = (uint)dto.Coins2;
             _totalMatches = (uint)dto.TotalMatches;
@@ -407,12 +412,37 @@ namespace Netsphere
         }
 
         /// <summary>
+        /// Applies PEN/AP changes made directly in the database
+        /// </summary>
+        internal void SyncCurrency(IDbConnection db)
+        {
+            var dto = db.Get(new PlayerDto { Id = (int)Account.Id });
+            if (dto == null)
+                return;
+
+            var dbPen = (uint)dto.PEN;
+            var dbAp = (uint)dto.AP;
+            if (dbPen == _syncedPen && dbAp == _syncedAp)
+                return;
+
+            _pen = (uint)Math.Max(0L, (long)_pen + dbPen - _syncedPen);
+            _ap = (uint)Math.Max(0L, (long)_ap + dbAp - _syncedAp);
+            _syncedPen = dbPen;
+            _syncedAp = dbAp;
+
+            Session?.SendAsync(new SRefreshCashInfoAckMessage(_pen, _ap));
+        }
+
+        /// <summary>
         /// Saves all pending changes to the database
         /// </summary>
         public void Save()
         {
             using (var db = GameDatabase.Open())
             {
+                if (Config.Instance.CurrencySyncInterval > TimeSpan.Zero)
+                    SyncCurrency(db);
+
                 if (NeedsToSave)
                 {
                     db.Update(new PlayerDto
@@ -433,6 +463,8 @@ namespace Netsphere
                         TotalDeaths = (int)TotalDeaths
                     });
                     NeedsToSave = false;
+                    _syncedPen = PEN;
+                    _syncedAp = AP;
                 }
 
                 stats.Save(db);
