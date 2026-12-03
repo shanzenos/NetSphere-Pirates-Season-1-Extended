@@ -27,8 +27,11 @@ namespace Netsphere.Game.GameRules
         private readonly Dictionary<ulong, int> _killedByAccount = new Dictionary<ulong, int>();
         private readonly Dictionary<ulong, ArcadeScoreSyncDto> _scoreByAccount = new Dictionary<ulong, ArcadeScoreSyncDto>();
         private readonly HashSet<ulong> _failedPlayers = new HashSet<ulong>();
+        
+        // Loading barrier for starting Arcade stages.
+        private bool _allLoadingSucceedSent;
 
-        public byte Stage { get; set; }
+        public byte Stage { get; set; } = 1;
 
         public byte SubStage { get; set; }
 
@@ -85,6 +88,12 @@ namespace Netsphere.Game.GameRules
         {
             base.Update(delta);
             var teamMgr = Room.TeamManager;
+            
+            // Wait with Arcade timeout/fail checks until loading is done, so MovieSystem can finish setting up.
+            if (!_allLoadingSucceedSent)
+            {
+                return;
+            }
 
             if (StateMachine.IsInState(GameRuleState.Playing) &&
                 !StateMachine.IsInState(GameRuleState.EnteringResult) &&
@@ -145,29 +154,48 @@ namespace Netsphere.Game.GameRules
             _loadingOk[plr.Account.Id] = plr;
             Room.Broadcast(new SArcadeLoadingSucceedAckMessage { AccountId = plr.Account.Id });
 
-            if (_loadingOk.Count >= Room.Players.Count)
-                Room.Broadcast(new SArcadeAllLoadingSucceedAckMessage());
+            if (!_allLoadingSucceedSent && _loadingOk.Count >= Room.Players.Count)   
+            {                                                                        
+                _allLoadingSucceedSent = true;                                       
+                Room.Broadcast(new SArcadeAllLoadingSucceedAckMessage());            
+                Room.Broadcast(new SChangeStateAckMessage(GameState.Playing));       
+                Room.Broadcast(new SChangeSubStateAckMessage(ArcadePlayingSubState));
+            }                                                                        
         }
 
         public void StageBegin(Player plr, byte unk1, byte unk2)
         {
+
+            if (Stage < 1 || Stage > ArcadeStats.Stages)
+            {
+                Logger.Warn($"[Arcade] <Room {Room.Id}> Ignoring begin-round with invalid stage: {Stage}");
+                return;
+            }
+
             ResetStage();
+            _loadingOk.Clear();
+            _allLoadingSucceedSent = false;
 
             if (StateMachine.CanFire(GameRuleStateTrigger.StartGame))
                 StateMachine.Fire(GameRuleStateTrigger.StartGame);
 
+        
+            // Client sets up MovieSystem in Arcade Loading, so wait until all clients report loaded before switching to Playing.
+            Room.Broadcast(new SChangeStateAckMessage(GameState.Loading));
+
             Room.Broadcast(new SArcadeBeginRoundAckMessage
             {
-                Unk1 = (byte)Math.Max(1, Room.TeamManager.PlayersPlaying.Count()),
-                Unk2 = Stage
+                Unk1 = ArcadeStats.Stages,
+                Unk2 = Stage,
+                Unk3 = (byte)RespawnsPerStage
             });
 
-            foreach (var player in Room.TeamManager.Players)
-            {
-                player.RoomInfo.ArcadeRespawnCount = RespawnsPerStage;
-                Logger.Info($"[Arcade] <Room {Room.Id}> Player {player.Account.Nickname}: Team={player.RoomInfo.Team?.Team} Mode={player.RoomInfo.Mode} Slot={player.RoomInfo.Slot} Master={Room.Master == player}");
-            }
-            Logger.Info($"[Arcade] <Room {Room.Id}> StageBegin by {plr?.Account.Nickname}: Stage={Stage} Difficulty={Difficulty} TimeLimit={Room.Options.TimeLimit} Players={Room.TeamManager.Players.Count()} State={StateMachine.State} RoomUnk1={Room.Options.Unk1} RoomUnk2={Room.Options.Unk2}");
+            foreach (var player in Room.TeamManager.Players)                                     
+            {                                                                                    
+                player.RoomInfo.ArcadeRespawnCount = RespawnsPerStage;                           
+                Logger.Info($"[Arcade] <Room {Room.Id}> Player {player.Account.Nickname}: Team={player.RoomInfo.Team?.Team} Mode={player.RoomInfo.Mode} Slot={player.RoomInfo.Slot} Master={Room.Master == player}");                                        
+            }                                                                                    
+            Logger.Info($"[Arcade] <Room {Room.Id}> StageBegin by {plr?.Account.Nickname}: Stage={Stage} Difficulty={Difficulty} TimeLimit={Room.Options.TimeLimit} Players={Room.TeamManager.Players.Count()} State={StateMachine.State} RoomUnk1={Room.Options.Unk1} RoomUnk2={Room.Options.Unk2}");                                                    
         }
 
         public void StageInfo(byte stage, byte subStage)

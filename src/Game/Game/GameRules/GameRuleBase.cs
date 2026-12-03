@@ -288,6 +288,11 @@ namespace Netsphere.Game.GameRules
                     }
 
                     Room.BroadcastBriefing();
+                    
+                    // Let Arcade finish client-side MovieSystem loading before switching the room to Playing.
+                    if (GameRule == GameRule.Arcade)
+                        break;
+
                     Room.Broadcast(new SChangeStateAckMessage(GameState.Playing));
                     if (transition.Destination == GameRuleState.Neutral)
                         Room.Broadcast(new SChangeSubStateAckMessage(GameRule == GameRule.Arcade ? ArcadePlayingSubState : GameTimeState.Neutral));
@@ -318,6 +323,7 @@ namespace Netsphere.Game.GameRules
                     }
 
                     Room.BroadcastBriefing();
+
                     Room.Broadcast(new SChangeStateAckMessage(GameState.Playing));
                     Room.Broadcast(new SChangeSubStateAckMessage(GameTimeState.FirstHalf));
                     break;
