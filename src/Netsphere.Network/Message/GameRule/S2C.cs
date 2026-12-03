@@ -738,6 +738,7 @@ namespace Netsphere.Network.Message.GameRule
         }
     }
 
+    // Client expects a third byte here; the old server only sent two.
     [BlubContract]
     public class SArcadeBeginRoundAckMessage : IGameRuleMessage
     {
@@ -746,6 +747,9 @@ namespace Netsphere.Network.Message.GameRule
 
         [BlubMember(1)]
         public byte Unk2 { get; set; }
+
+        [BlubMember(2)]
+        public byte Unk3 { get; set; }
     }
 
     [BlubContract]
