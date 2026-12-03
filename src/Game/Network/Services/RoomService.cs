@@ -855,20 +855,55 @@ namespace Netsphere.Network.Services
         [MessageHandler(typeof(CArcadeStageInfoReqMessage))]
         public void CArcadeStageInfoReq(GameSession session, CArcadeStageInfoReqMessage message)
         {
-            //Logger.ForAccount(session.Player.Account)
-            //.Debug($"Arcade Stage Info {message.Unk1} {message.Unk2}");
-            GetArcade(session)?.StageInfo(message.Unk1, (byte)message.Unk2);
+            var plr = session.Player;
+            var room = plr.Room;
+            var arcade = GetArcade(session);
 
-            session.SendAsync(new SArcadeStageInfoAckMessage { Unk1 = message.Unk1, Unk2 = message.Unk2 });
+            Logger.Info()
+                .Account(plr)
+                .Message($"[Arcade] StageInfo request: Room={room?.Id} Unk1={message.Unk1} Unk2={message.Unk2} Master={(room != null && room.Master == plr)}; broadcasting stage info to room")
+                .Write();
+
+            arcade?.StageInfo(message.Unk1, (byte)message.Unk2);
+
+            var ack = new SArcadeStageInfoAckMessage { Unk1 = message.Unk1, Unk2 = message.Unk2 };
+
+            // The stage and the time limit that comes with it are room wide state.
+            // Only the master asks for it, so replying to the requester alone leaves
+            // every other player without the arcade stage information.
+            if (room != null)
+            {
+                room.Broadcast(ack);
+                arcade?.SendTimeSync(plr, "StageInfo");
+            }
+            else
+            {
+                session.SendAsync(ack);
+            }
         }
 
         [MessageHandler(typeof(CArcadeEnablePlayTimeReqMessage))]
         public void CArcadeEnablePlayTimeReq(GameSession session, CArcadeEnablePlayTimeReqMessage message)
         {
-            //Logger.ForAccount(session.Player.Account)
-            //.Debug($"Arcade Playtime {message.Unk}");
+            var plr = session.Player;
+            var room = plr.Room;
+            var ack = new SArcadeEnablePlayeTimeAckMessage { Unk = message.Unk };
 
-            session.SendAsync(new SArcadeEnablePlayeTimeAckMessage { Unk = message.Unk });
+            Logger.Info()
+                .Account(plr)
+                .Message($"[Arcade] EnablePlayTime request: Room={room?.Id} Unk={message.Unk} Master={(room != null && room.Master == plr)}")
+                .Write();
+
+            if (room == null)
+            {
+                session.SendAsync(ack);
+                return;
+            }
+
+            // Unk only enables/disables play time; it carries no time value at all.
+            // The countdown value comes from the per player time sync below.
+            room.Broadcast(ack);
+            GetArcade(session)?.SendTimeSync(plr, "EnablePlayTime");
         }
 
         [MessageHandler(typeof(CArcadeRespawnReqMessage))]

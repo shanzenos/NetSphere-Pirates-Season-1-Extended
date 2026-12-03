@@ -153,6 +153,11 @@ namespace Netsphere.Game.GameRules
         {
             _loadingOk[plr.Account.Id] = plr;
             Room.Broadcast(new SArcadeLoadingSucceedAckMessage { AccountId = plr.Account.Id });
+            Logger.Info($"[Arcade] <Room {Room.Id}> LoadingOk: Player={plr.Account.Nickname} Slot={plr.RoomInfo.Slot} Master={Room.Master == plr} Loaded={_loadingOk.Count}/{Room.Players.Count} BarrierSent={_allLoadingSucceedSent}");
+
+            // Every client keeps its own countdown and only renders it from the time the
+            // server gives to that session, so each player needs its own snapshot.
+            SendTimeSync(plr, "LoadingOk");
 
             if (!_allLoadingSucceedSent && _loadingOk.Count >= Room.Players.Count)   
             {                                                                        
@@ -160,7 +165,23 @@ namespace Netsphere.Game.GameRules
                 Room.Broadcast(new SArcadeAllLoadingSucceedAckMessage());            
                 Room.Broadcast(new SChangeStateAckMessage(GameState.Playing));       
                 Room.Broadcast(new SChangeSubStateAckMessage(ArcadePlayingSubState));
+
+                foreach (var loaded in _loadingOk.Values.ToArray())
+                    SendTimeSync(loaded, "LoadingBarrier");
             }                                                                        
+        }
+
+        // Pushes the server authoritative arcade play time to a single player.
+        // The value is absolute, so sending it more than once can never make a
+        // client count faster; it only resynchronizes that player's countdown.
+        public void SendTimeSync(Player plr, string reason)
+        {
+            if (plr?.Session == null || plr.Room != Room)
+                return;
+
+            var elapsed = (int)RoundTime.TotalMilliseconds;
+            plr.Session.SendAsync(new SRefreshGameRuleInfoAckMessage(GameState.Playing, ArcadePlayingSubState, elapsed));
+            Logger.Info($"[Arcade] <Room {Room.Id}> TimeSync -> {plr.Account.Nickname} Slot={plr.RoomInfo.Slot} Master={Room.Master == plr} State={GameState.Playing} SubState={(int)ArcadePlayingSubState} ElapsedMs={elapsed} Reason={reason}");
         }
 
         public void StageBegin(Player plr, byte unk1, byte unk2)
