@@ -185,7 +185,8 @@ namespace Netsphere.Game.GameRules
 
             Room.Broadcast(new SArcadeBeginRoundAckMessage
             {
-                Unk1 = ArcadeStats.Stages,
+                // Sending player count instead of default value.
+                Unk1 = (byte)Math.Max(1, Room.TeamManager.PlayersPlaying.Count()),
                 Unk2 = Stage,
                 Unk3 = (byte)RespawnsPerStage
             });
