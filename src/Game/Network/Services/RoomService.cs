@@ -59,6 +59,12 @@ namespace Netsphere.Network.Services
                 return;
             }
 
+            if (!plr.SupportsMode(message.Room.MatchKey.GameRule))
+            {
+                session.SendAsync(new SServerResultInfoAckMessage(ServerResult.FailedToRequestTask));
+                return;
+            }
+
             var map = GameServer.Instance.ResourceCache.GetMaps().GetValueOrDefault(message.Room.MatchKey.Map);
             if (map == null)
             {
@@ -87,7 +93,7 @@ namespace Netsphere.Network.Services
                 Name = message.Room.Name,
                 MatchKey = message.Room.MatchKey,
                 TimeLimit = TimeSpan.FromMinutes(message.Room.TimeLimit),
-                ScoreLimit = message.Room.ScoreLimit,
+                ScoreLimit = Netsphere.Game.CustomModes.CustomGameModes.ScoreLimit(message.Room.MatchKey.GameRule, message.Room.ScoreLimit),
                 Password = message.Room.Password,
                 IsFriendly = message.Room.IsFriendly,
                 IsBalanced = isbalanced, 
@@ -137,6 +143,12 @@ namespace Netsphere.Network.Services
                     .Account(plr)
                     .Message($"Room {message.RoomId} in channel {plr.Channel.Id} not found")
                     .Write();
+                session.SendAsync(new SServerResultInfoAckMessage(ServerResult.ImpossibleToEnterRoom));
+                return;
+            }
+
+            if (!plr.SupportsMode(room.Options.MatchKey.GameRule))
+            {
                 session.SendAsync(new SServerResultInfoAckMessage(ServerResult.ImpossibleToEnterRoom));
                 return;
             }

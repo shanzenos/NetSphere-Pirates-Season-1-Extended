@@ -1,0 +1,53 @@
+using System;
+using System.IO;
+using Newtonsoft.Json;
+
+// ReSharper disable once CheckNamespace
+namespace Netsphere.Game.CustomModes
+{
+    // JSON settings for custom gamemodes "data\custom\gamemodes"
+    internal static class CustomModeConfig
+    {
+        public static readonly string ConfigDirectory =
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "custom", "gamemodes");
+
+        //Reads the file, if defaults don't exist writes them, invalid files fall back to defaults
+        public static T Load<T>(string fileName, Func<T, bool> isValid = null)
+            where T : class, new()
+        {
+            var path = Path.Combine(ConfigDirectory, fileName);
+            var logger = NLog.LogManager.GetLogger("CustomGameModes");
+            try
+            {
+                if (File.Exists(path))
+                {
+                    var config = JsonConvert.DeserializeObject<T>(File.ReadAllText(path));
+                    if (config != null && (isValid == null || isValid(config)))
+                        return config;
+
+                    logger.Error($"{path} is invalid, using defaults");
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.Error(ex, $"Failed to load {path}, using defaults");
+            }
+
+            var defaults = new T();
+            try
+            {
+                if (!File.Exists(path))
+                {
+                    Directory.CreateDirectory(ConfigDirectory);
+                    File.WriteAllText(path, JsonConvert.SerializeObject(defaults, Formatting.Indented));
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.Error(ex, $"Failed to create {path}");
+            }
+
+            return defaults;
+        }
+    }
+}

@@ -33,7 +33,10 @@ namespace Netsphere.Network.Services
                 case ChannelInfoRequest.RoomList2:
                     if (session.Player.Channel == null)
                         return;
-                    await session.SendAsync(new SGameRoomListAckMessage(session.Player.Channel.RoomManager.Select(r => r.Map<Room, RoomDto>()).ToArray()))
+                    var viewer = session.Player;
+                    await session.SendAsync(new SGameRoomListAckMessage(viewer.Channel.RoomManager
+                            .Where(r => viewer.SupportsMode(r.Options.MatchKey.GameRule))
+                            .Select(r => r.Map<Room, RoomDto>()).ToArray()))
                         .ConfigureAwait(false);
                     break;
 
@@ -49,7 +52,9 @@ namespace Netsphere.Network.Services
         [MessageHandler(typeof(CChannelEnterReqMessage))]
         public async Task CChannelEnterReq(GameSession session, CChannelEnterReqMessage message)
         {
-            var channel = GameServer.Instance.ChannelManager[message.Channel];
+            var channelId = Netsphere.Game.CustomModes.CustomGameModes.ParseChannelEnter(message.Channel, out var clientModes);
+            session.Player.ClientModes = clientModes;
+            var channel = GameServer.Instance.ChannelManager[channelId];
             if (channel == null)
             {
                 await session.SendAsync(new SServerResultInfoAckMessage(ServerResult.NonExistingChannel))

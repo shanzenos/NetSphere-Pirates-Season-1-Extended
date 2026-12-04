@@ -63,6 +63,11 @@ namespace Netsphere
 
         internal bool SentPlayerList { get; set; }
 
+        // Custom game modes the clientside dll announced on channel enter, takes ID's 11 to 15, so only 5 custom modes can be installed at once
+        internal uint ClientModes { get; set; }
+
+        internal bool SupportsMode(GameRule rule) => Netsphere.Game.CustomModes.CustomGameModes.ClientSupports(ClientModes, rule);
+
         public bool InTutorial { get; set; }
         public byte TutorialState
         {

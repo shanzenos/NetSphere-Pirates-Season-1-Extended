@@ -67,7 +67,7 @@ namespace Netsphere
         protected virtual void OnPlayerJoining(RoomPlayerEventArgs e)
         {
             PlayerJoining?.Invoke(this, e);
-            RoomManager.Channel.Broadcast(new SChangeGameRoomAckMessage(this.Map<Room, RoomDto>()));
+            RoomManager.Channel.BroadcastRoom(this, new SChangeGameRoomAckMessage(this.Map<Room, RoomDto>()));
             RoomManager.Channel.Broadcast(new SUserDataAckMessage(e.Player.Map<Player, UserDataDto>()));
         }
 
@@ -80,14 +80,14 @@ namespace Netsphere
         protected virtual void OnPlayerLeft(RoomPlayerEventArgs e)
         {
             PlayerLeft?.Invoke(this, e);
-            RoomManager.Channel.Broadcast(new SChangeGameRoomAckMessage(this.Map<Room, RoomDto>()));
+            RoomManager.Channel.BroadcastRoom(this, new SChangeGameRoomAckMessage(this.Map<Room, RoomDto>()));
             RoomManager.Channel.Broadcast(new SUserDataAckMessage(e.Player.Map<Player, UserDataDto>()));
         }
 
         protected virtual void OnStateChanged()
         {
             StateChanged?.Invoke(this, EventArgs.Empty);
-            RoomManager.Channel.Broadcast(new SChangeGameRoomAckMessage(this.Map<Room, RoomDto>()));
+            RoomManager.Channel.BroadcastRoom(this, new SChangeGameRoomAckMessage(this.Map<Room, RoomDto>()));
         }
 
         #endregion
@@ -335,6 +335,12 @@ namespace Netsphere
                 return;
             }
 
+            if (Players.Values.Any(p => !p.SupportsMode(options.MatchKey.GameRule)))
+            {
+                Master.Session.SendAsync(new SServerResultInfoAckMessage(ServerResult.FailedToRequestTask));
+                return;
+            }
+
             //if (options.MatchKey.PlayerLimit < Players.Count) //original
             if (Math.Max(options.MatchKey.PlayerLimit, 1) < Players.Count)
             {
@@ -379,7 +385,7 @@ namespace Netsphere
             Options.Name = options.Name;
             Options.MatchKey = options.MatchKey;
             Options.TimeLimit = options.TimeLimit;
-            Options.ScoreLimit = options.ScoreLimit;
+            Options.ScoreLimit = Netsphere.Game.CustomModes.CustomGameModes.ScoreLimit(options.MatchKey.GameRule, options.ScoreLimit);
             Options.Password = options.Password;
             Options.IsFriendly = options.IsFriendly;
             Options.IsBalanced = options.IsBalanced;

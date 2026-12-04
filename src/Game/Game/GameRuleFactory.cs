@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using Netsphere.Game.CustomModes;
 using Netsphere.Game.GameRules;
 
 // ReSharper disable once CheckNamespace
@@ -20,6 +21,9 @@ namespace Netsphere.Game
             Add(GameRule.Practice, room => new PracticeGameRule(room));
             Add(GameRule.BattleRoyal, room => new BattleRoyalGameRule(room));
             Add(GameRule.Captain, room => new CaptainGameRule(room));
+
+            foreach (var mode in CustomGameModes.All)
+                Add(mode.Rule, mode.CreateGameRule);
         }
 
         public void Add(GameRule gameRule, Func<Room, GameRuleBase> gameRuleFactory)

@@ -103,6 +103,14 @@ namespace Netsphere
                 plr.Session.SendAsync(message);
         }
 
+        // Custom game mode rooms are only visible to clients that have the mode
+        public void BroadcastRoom(Room room, IGameMessage message)
+        {
+            var rule = room.Options.MatchKey.GameRule;
+            foreach (var plr in Players.Values.Where(plr => plr.SupportsMode(rule)))
+                plr.Session.SendAsync(message);
+        }
+
         public void Broadcast(IChatMessage message, bool excludeRooms = false)
         {
             foreach (var plr in Players.Values.Where(plr => !excludeRooms || plr.Room == null))

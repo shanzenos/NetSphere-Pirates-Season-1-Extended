@@ -138,6 +138,13 @@ namespace Netsphere.Resource
                     }
                 }
 
+                // Custom game modes are playable on every map of the rule they run as
+                foreach (var mode in Netsphere.Game.CustomModes.CustomGameModes.All)
+                {
+                    if (map.GameRules.Contains(mode.BaseRule) && !map.GameRules.Contains(mode.Rule))
+                        map.GameRules.Add(mode.Rule);
+                }
+
                 var name = stringTable.@string.First(s => s.key.Equals(mapDto.map_name_key, StringComparison.InvariantCultureIgnoreCase));
                 if (string.IsNullOrWhiteSpace(name.eng))
                     throw new Exception("Missing english translation for " + mapDto.map_name_key);

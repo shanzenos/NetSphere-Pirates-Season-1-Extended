@@ -141,6 +141,10 @@
     <Compile Include="Game\GameRuleFactory.cs" />
     <Compile Include="Game\GameRuleManager.cs" />
     <Compile Include="Game\GameRules\BattleRoyalGameRule.cs" />
+    <Compile Include="Game\CustomModes\CustomGameMode.cs" />
+    <Compile Include="Game\CustomModes\CustomModeConfig.cs" />
+    <Compile Include="Game\CustomModes\GunGame\GunGameGameRule.cs" />
+    <Compile Include="Game\CustomModes\TrailerBriefing.cs" />
     <Compile Include="Game\GameRules\ChaserGameRule.cs" />
     <Compile Include="Game\GameRules\DeathmatchGameRule.cs" />
     <Compile Include="Game\GameRules\GameRuleBase.cs" />
