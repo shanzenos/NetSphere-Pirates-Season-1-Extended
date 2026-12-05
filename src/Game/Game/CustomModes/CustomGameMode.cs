@@ -22,6 +22,10 @@ namespace Netsphere.Game.CustomModes
 
         //Score limit for rooms of this mode with the given equip limit, or null to keep the one the room creator chose.
         public virtual ushort? ScoreLimit(byte itemLimit) => null;
+
+        //Loads the mode's config file at server start
+        public virtual void LoadConfig()
+        { }
     }
 
     internal static class CustomGameModes
@@ -99,6 +103,15 @@ namespace Netsphere.Game.CustomModes
                 {
                     Logger.Error($"Custom game mode {mode.Name}: rule {(uint)mode.Rule} is already used by {other.Name}");
                     continue;
+                }
+
+                try
+                {
+                    mode.LoadConfig();
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, $"Failed to load config for custom game mode {mode.Name}");
                 }
 
                 modes.Add(mode.Rule, mode);

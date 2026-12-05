@@ -16,6 +16,11 @@ namespace Netsphere.Game.CustomModes.GunGame
         // One advance per weapon tier, the last one being the game winning kill
         public override ushort? ScoreLimit(byte itemLimit) => (ushort)GunGameConfig.Instance.TiersFor(itemLimit).Length;
 
+        public override void LoadConfig()
+        {
+            _ = GunGameConfig.Instance;
+        }
+
         public override GameRuleBase CreateGameRule(Room room)
         {
             return new GunGameGameRule(room, Rule);
