@@ -58,7 +58,8 @@ namespace Netsphere.Game.Systems
 
         public void Update(TimeSpan delta)
         {
-            GameRule.Update(delta);
+            lock (GameRule.StateMachine)
+                GameRule.Update(delta);
         }
     }
 }

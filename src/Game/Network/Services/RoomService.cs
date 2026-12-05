@@ -348,9 +348,15 @@ namespace Netsphere.Network.Services
             var plr = session.Player;
             var stateMachine = plr.Room.GameRuleManager.GameRule.StateMachine;
 
-            if (stateMachine.CanFire(GameRuleStateTrigger.StartGame))
-                stateMachine.Fire(GameRuleStateTrigger.StartGame);
-            else
+            bool started;
+            lock (stateMachine)
+            {
+                started = stateMachine.CanFire(GameRuleStateTrigger.StartGame);
+                if (started)
+                    stateMachine.Fire(GameRuleStateTrigger.StartGame);
+            }
+
+            if (!started)
                 session.SendAsync(new SEventMessageAckMessage(GameEventMessage.CantStartGame, 0, 0, 0, ""));
         }
 
