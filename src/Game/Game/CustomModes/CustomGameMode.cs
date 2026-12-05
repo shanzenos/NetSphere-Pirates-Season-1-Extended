@@ -118,6 +118,16 @@ namespace Netsphere.Game.CustomModes
                 Logger.Info($"Custom game mode {mode.Name} registered as rule {(uint)mode.Rule} (runs as {mode.BaseRule})");
             }
 
+            //Create default plugin_list.json
+            try
+            {
+                PluginList.Build();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Failed to load plugin_list.json");
+            }
+
             return modes;
         }
     }
