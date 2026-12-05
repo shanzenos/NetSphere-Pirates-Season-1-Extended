@@ -14,7 +14,7 @@ namespace Netsphere.Game.CustomModes.GunGame
         public override GameRule BaseRule => GameRule.BattleRoyal;
 
         // One advance per weapon tier, the last one being the game winning kill
-        public override ushort? ScoreLimit => (ushort)GunGameConfig.Instance.Tiers.Length;
+        public override ushort? ScoreLimit(byte itemLimit) => (ushort)GunGameConfig.Instance.TiersFor(itemLimit).Length;
 
         public override GameRuleBase CreateGameRule(Room room)
         {
@@ -25,7 +25,9 @@ namespace Netsphere.Game.CustomModes.GunGame
     internal class GunGameConfig
     {
         private static readonly Lazy<GunGameConfig> s_instance = new Lazy<GunGameConfig>(
-            () => CustomModeConfig.Load<GunGameConfig>("gungame.json", c => c.Tiers != null && c.Tiers.Length > 0));
+            () => CustomModeConfig.Load<GunGameConfig>("gungame.json", c =>
+                c.Tiers != null && c.Tiers.Length > 0 &&
+                c.SwordTiers != null && c.SwordTiers.Length > 0));
 
         public static GunGameConfig Instance => s_instance.Value;
 
@@ -50,6 +52,35 @@ namespace Netsphere.Game.CustomModes.GunGame
         // Configurable in the server config file
         [JsonProperty("skill")]
         public uint Skill { get; set; } = 3000002;
+
+        // Room equip limit value for "Swords" rooms, these use the sword settings below
+        [JsonProperty("sword_equip_limit")]
+        public byte SwordEquipLimit { get; set; } = 3;
+
+        // Default melee item ids in progression order for sword rooms
+        // Configurable in the server config file
+        [JsonProperty("sword_tiers")]
+        public uint[] SwordTiers { get; set; } = {
+            2000010, 2000002, 2000001, 2000003
+        };
+
+        // Secondary weapon item id for sword rooms, kills made with it derank the victim by 1 tier
+        // Configurable in the server config file
+        [JsonProperty("sword_demotion_weapon")]
+        public uint SwordDemotionWeapon { get; set; } = 2000005;
+
+        // Attack attribute reported when a kill is made with the sword room demotion weapon
+        [JsonProperty("sword_demotion_attack_attribute")]
+        public byte SwordDemotionAttackAttribute { get; set; } = (byte)AttackAttribute.AssassinClaw;
+
+        public bool IsSwordRoom(byte itemLimit) => itemLimit == SwordEquipLimit;
+
+        public uint[] TiersFor(byte itemLimit) => IsSwordRoom(itemLimit) ? SwordTiers : Tiers;
+
+        public uint DemotionWeaponFor(byte itemLimit) => IsSwordRoom(itemLimit) ? SwordDemotionWeapon : DemotionWeapon;
+
+        public byte DemotionAttackAttributeFor(byte itemLimit) =>
+            IsSwordRoom(itemLimit) ? SwordDemotionAttackAttribute : DemotionAttackAttribute;
     }
 
     internal class GunGameGameRule : GameRuleBase
@@ -59,7 +90,7 @@ namespace Netsphere.Game.CustomModes.GunGame
         public override GameRule GameRule { get; }
         public override Briefing Briefing { get; }
 
-        private static uint ScoreToWin => (uint)GunGameConfig.Instance.Tiers.Length;
+        private uint ScoreToWin => (uint)GunGameConfig.Instance.TiersFor(Room.Options.ItemLimit).Length;
 
         public GunGameGameRule(Room room, GameRule rule)
             : base(room)
@@ -144,7 +175,7 @@ namespace Netsphere.Game.CustomModes.GunGame
         {
             base.OnScoreKill(killer, assist, target, attackAttribute);
 
-            if ((byte)attackAttribute == GunGameConfig.Instance.DemotionAttackAttribute)
+            if ((byte)attackAttribute == GunGameConfig.Instance.DemotionAttackAttributeFor(Room.Options.ItemLimit))
             {
                 if (target != null)
                     GetRecord(target).Demote();
@@ -186,14 +217,17 @@ namespace Netsphere.Game.CustomModes.GunGame
 
         // The config, so clients equip the same weapons the server scores:
         // u32 tier count, tier item ids, demotion weapon, demotion attack attribute, skill
+        // Sword rooms get the sword tiers and sword demotion weapon instead
         protected override void WriteTrailer(BinaryWriter w)
         {
             var config = GunGameConfig.Instance;
-            w.Write((uint)config.Tiers.Length);
-            foreach (var item in config.Tiers)
+            var itemLimit = GameRule.Room.Options.ItemLimit;
+            var tiers = config.TiersFor(itemLimit);
+            w.Write((uint)tiers.Length);
+            foreach (var item in tiers)
                 w.Write(item);
-            w.Write(config.DemotionWeapon);
-            w.Write((uint)config.DemotionAttackAttribute);
+            w.Write(config.DemotionWeaponFor(itemLimit));
+            w.Write((uint)config.DemotionAttackAttributeFor(itemLimit));
             w.Write(config.Skill);
         }
     }

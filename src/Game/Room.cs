@@ -385,7 +385,7 @@ namespace Netsphere
             Options.Name = options.Name;
             Options.MatchKey = options.MatchKey;
             Options.TimeLimit = options.TimeLimit;
-            Options.ScoreLimit = Netsphere.Game.CustomModes.CustomGameModes.ScoreLimit(options.MatchKey.GameRule, options.ScoreLimit);
+            Options.ScoreLimit = Netsphere.Game.CustomModes.CustomGameModes.ScoreLimit(options.MatchKey.GameRule, options.ItemLimit, options.ScoreLimit);
             Options.Password = options.Password;
             Options.IsFriendly = options.IsFriendly;
             Options.IsBalanced = options.IsBalanced;

@@ -93,7 +93,7 @@ namespace Netsphere.Network.Services
                 Name = message.Room.Name,
                 MatchKey = message.Room.MatchKey,
                 TimeLimit = TimeSpan.FromMinutes(message.Room.TimeLimit),
-                ScoreLimit = Netsphere.Game.CustomModes.CustomGameModes.ScoreLimit(message.Room.MatchKey.GameRule, message.Room.ScoreLimit),
+                ScoreLimit = Netsphere.Game.CustomModes.CustomGameModes.ScoreLimit(message.Room.MatchKey.GameRule, message.Room.EquipLimit, message.Room.ScoreLimit),
                 Password = message.Room.Password,
                 IsFriendly = message.Room.IsFriendly,
                 IsBalanced = isbalanced, 

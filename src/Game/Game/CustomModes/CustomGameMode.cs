@@ -20,8 +20,8 @@ namespace Netsphere.Game.CustomModes
 
         public abstract GameRuleBase CreateGameRule(Room room);
 
-        //Score limit for rooms of this mode, or null to keep the one the room creator chose.
-        public virtual ushort? ScoreLimit => null;
+        //Score limit for rooms of this mode with the given equip limit, or null to keep the one the room creator chose.
+        public virtual ushort? ScoreLimit(byte itemLimit) => null;
     }
 
     internal static class CustomGameModes
@@ -53,9 +53,9 @@ namespace Netsphere.Game.CustomModes
             return !IsCustom(rule) || (clientModes & (1u << (int)((uint)rule - FirstRule))) != 0;
         }
 
-        public static ushort ScoreLimit(GameRule rule, ushort requested)
+        public static ushort ScoreLimit(GameRule rule, byte itemLimit, ushort requested)
         {
-            return Get(rule)?.ScoreLimit ?? requested;
+            return Get(rule)?.ScoreLimit(itemLimit) ?? requested;
         }
 
         public static uint ParseChannelEnter(uint raw, out uint clientModes)
