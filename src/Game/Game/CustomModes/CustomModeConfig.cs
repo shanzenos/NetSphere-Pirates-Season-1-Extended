@@ -9,15 +9,18 @@ namespace Netsphere.Game.CustomModes
     // JSON settings for custom gamemodes "data\custom\gamemodes"
     internal static class CustomModeConfig
     {
-        public static readonly string ConfigDirectory =
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "custom", "gamemodes");
+        public static readonly string RootDirectory =
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "custom");
+
+        public static readonly string ConfigDirectory = Path.Combine(RootDirectory, "gamemodes");
 
         //Reads the file, if defaults don't exist writes them, invalid files fall back to defaults
         //Settings missing from an existing file get added with their default values
-        public static T Load<T>(string fileName, Func<T, bool> isValid = null)
+        public static T Load<T>(string fileName, Func<T, bool> isValid = null, string directory = null)
             where T : class, new()
         {
-            var path = Path.Combine(ConfigDirectory, fileName);
+            directory = directory ?? ConfigDirectory;
+            var path = Path.Combine(directory, fileName);
             var logger = NLog.LogManager.GetLogger("CustomGameModes");
             try
             {
@@ -50,7 +53,7 @@ namespace Netsphere.Game.CustomModes
             {
                 if (!File.Exists(path))
                 {
-                    Directory.CreateDirectory(ConfigDirectory);
+                    Directory.CreateDirectory(directory);
                     File.WriteAllText(path, JsonConvert.SerializeObject(defaults, Formatting.Indented));
                 }
             }

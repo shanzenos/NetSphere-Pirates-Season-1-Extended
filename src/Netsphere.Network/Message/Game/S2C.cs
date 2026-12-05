@@ -21,6 +21,10 @@ namespace Netsphere.Network.Message.Game
         [BlubMember(2)]
         public ulong Unk { get; set; }
 
+        // The client ignores anything after the normal fields, the plugin list goes here
+        [BlubMember(3, typeof(ArrayWithScalarSerializer))]
+        public byte[] PluginList { get; set; } = Array.Empty<byte>();
+
         public SLoginAckMessage()
         { }
 
@@ -28,6 +32,12 @@ namespace Netsphere.Network.Message.Game
         {
             AccountId = accountId;
             Result = result;
+        }
+
+        public SLoginAckMessage(GameLoginResult result, ulong accountId, byte[] pluginList)
+            : this(result, accountId)
+        {
+            PluginList = pluginList;
         }
 
         public SLoginAckMessage(GameLoginResult result)

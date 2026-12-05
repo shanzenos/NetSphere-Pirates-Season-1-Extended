@@ -11,6 +11,7 @@ using Dapper.FastCrud;
 using ExpressMapper.Extensions;
 using Netsphere.Database.Auth;
 using Netsphere.Database.Game;
+using Netsphere.Game.CustomModes;
 using Netsphere.Network.Data.Chat;
 using Netsphere.Network.Data.Game;
 using Netsphere.Network.Message.Game;
@@ -242,7 +243,7 @@ namespace Netsphere.Network.Services
             var result = string.IsNullOrWhiteSpace(account.Nickname)
                 ? GameLoginResult.ChooseNickname
                 : GameLoginResult.OK;
-            await session.SendAsync(new SLoginAckMessage(result, session.Player.Account.Id))
+            await session.SendAsync(new SLoginAckMessage(result, session.Player.Account.Id, PluginList.Build()))
                 .ConfigureAwait(false);
 
             if (!string.IsNullOrWhiteSpace(account.Nickname))

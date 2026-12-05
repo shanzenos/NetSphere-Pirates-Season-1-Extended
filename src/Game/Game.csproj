@@ -144,6 +144,7 @@
     <Compile Include="Game\CustomModes\CustomGameMode.cs" />
     <Compile Include="Game\CustomModes\CustomModeConfig.cs" />
     <Compile Include="Game\CustomModes\GunGame\GunGameGameRule.cs" />
+    <Compile Include="Game\CustomModes\PluginList.cs" />
     <Compile Include="Game\CustomModes\TrailerBriefing.cs" />
     <Compile Include="Game\GameRules\ChaserGameRule.cs" />
     <Compile Include="Game\GameRules\DeathmatchGameRule.cs" />
