@@ -603,18 +603,28 @@ namespace Netsphere.Network.Services
             plr.Room.Broadcast(resp);
         }
 
+        // Bots are run by the clients in the room, which report the bots' deaths themselves
+        private static Player BotTarget(Player plr, LongPeerId id)
+        {
+            if (id == null || id.AccountId == plr.Account.Id)
+                return null;
+            var bot = plr.Room?.Players.GetValueOrDefault(id.AccountId);
+            return bot != null && bot.IsBot ? bot : null;
+        }
+
         [MessageHandler(typeof(CScoreKillReqMessage))]
         public void CScoreKillReq(GameSession session, CScoreKillReqMessage message)
         {
             var plr = session.Player;
-            plr.RoomInfo.PeerId = message.Score.Target;
+            var target = BotTarget(plr, message.Score.Target) ?? plr;
+            target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
             var killer = room.Players.GetValueOrDefault(message.Score.Killer.AccountId);
             if (killer == null)
                 return;
 
-            if (killer != plr && message.Score.Target.AccountId != plr.Account.Id)
+            if (killer != plr && message.Score.Target.AccountId != plr.Account.Id && !(target.IsBot && killer.IsBot))
                 return;
 
             killer.RoomInfo.PeerId = message.Score.Killer;
@@ -633,7 +643,7 @@ namespace Netsphere.Network.Services
             }
 
 
-            room.GameRuleManager.GameRule.OnScoreKill(killer, null, plr, message.Score.Weapon);
+            room.GameRuleManager.GameRule.OnScoreKill(killer, null, target, message.Score.Weapon);
             MissionService.OnWeaponKill(killer, message.Score.Weapon);
         }
 
@@ -641,7 +651,8 @@ namespace Netsphere.Network.Services
         public void CScoreKillAssistReq(GameSession session, CScoreKillAssistReqMessage message)
         {
             var plr = session.Player;
-            plr.RoomInfo.PeerId = message.Score.Target;
+            var target = BotTarget(plr, message.Score.Target) ?? plr;
+            target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
             var assist = room.Players.GetValueOrDefault(message.Score.Assist.AccountId);
@@ -658,14 +669,15 @@ namespace Netsphere.Network.Services
             if (message.Score.Target.PeerId.Unk != 1)
                 return;
 
-            room.GameRuleManager.GameRule.OnScoreKill(killer, assist, plr, message.Score.Weapon);
+            room.GameRuleManager.GameRule.OnScoreKill(killer, assist, target, message.Score.Weapon);
         }
 
         [MessageHandler(typeof(CScoreOffenseReqMessage))]
         public void CScoreOffenseReq(GameSession session, CScoreOffenseReqMessage message)
         {
             var plr = session.Player;
-            plr.RoomInfo.PeerId = message.Score.Target;
+            var target = BotTarget(plr, message.Score.Target) ?? plr;
+            target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
             var killer = room.Players.GetValueOrDefault(message.Score.Killer.AccountId);
@@ -674,14 +686,15 @@ namespace Netsphere.Network.Services
             killer.RoomInfo.PeerId = message.Score.Killer;
 
             if (room.Options.MatchKey.GameRule == GameRule.Touchdown)
-                ((TouchdownGameRule)room.GameRuleManager.GameRule).OnScoreOffense(killer, null, plr, message.Score.Weapon);
+                ((TouchdownGameRule)room.GameRuleManager.GameRule).OnScoreOffense(killer, null, target, message.Score.Weapon);
         }
 
         [MessageHandler(typeof(CScoreOffenseAssistReqMessage))]
         public void CScoreOffenseAssistReq(GameSession session, CScoreOffenseAssistReqMessage message)
         {
             var plr = session.Player;
-            plr.RoomInfo.PeerId = message.Score.Target;
+            var target = BotTarget(plr, message.Score.Target) ?? plr;
+            target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
             var assist = room.Players.GetValueOrDefault(message.Score.Assist.AccountId);
@@ -695,14 +708,15 @@ namespace Netsphere.Network.Services
             killer.RoomInfo.PeerId = message.Score.Killer;
 
             if (room.Options.MatchKey.GameRule == GameRule.Touchdown)
-                ((TouchdownGameRule)room.GameRuleManager.GameRule).OnScoreOffense(killer, assist, plr, message.Score.Weapon);
+                ((TouchdownGameRule)room.GameRuleManager.GameRule).OnScoreOffense(killer, assist, target, message.Score.Weapon);
         }
 
         [MessageHandler(typeof(CScoreDefenseReqMessage))]
         public void CScoreDefenseReq(GameSession session, CScoreDefenseReqMessage message)
         {
             var plr = session.Player;
-            plr.RoomInfo.PeerId = message.Score.Target;
+            var target = BotTarget(plr, message.Score.Target) ?? plr;
+            target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
             var killer = room.Players.GetValueOrDefault(message.Score.Killer.AccountId);
@@ -711,14 +725,15 @@ namespace Netsphere.Network.Services
             killer.RoomInfo.PeerId = message.Score.Killer;
 
             if (room.Options.MatchKey.GameRule == GameRule.Touchdown)
-                ((TouchdownGameRule)room.GameRuleManager.GameRule).OnScoreDefense(killer, null, plr, message.Score.Weapon);
+                ((TouchdownGameRule)room.GameRuleManager.GameRule).OnScoreDefense(killer, null, target, message.Score.Weapon);
         }
 
         [MessageHandler(typeof(CScoreDefenseAssistReqMessage))]
         public void CScoreDefenseAssistReq(GameSession session, CScoreDefenseAssistReqMessage message)
         {
             var plr = session.Player;
-            plr.RoomInfo.PeerId = message.Score.Target;
+            var target = BotTarget(plr, message.Score.Target) ?? plr;
+            target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
             var assist = room.Players.GetValueOrDefault(message.Score.Assist.AccountId);
@@ -732,14 +747,15 @@ namespace Netsphere.Network.Services
             killer.RoomInfo.PeerId = message.Score.Killer;
 
             if (room.Options.MatchKey.GameRule == GameRule.Touchdown)
-                ((TouchdownGameRule)room.GameRuleManager.GameRule).OnScoreDefense(killer, assist, plr, message.Score.Weapon);
+                ((TouchdownGameRule)room.GameRuleManager.GameRule).OnScoreDefense(killer, assist, target, message.Score.Weapon);
         }
 
         [MessageHandler(typeof(CScoreTeamKillReqMessage))]
         public void CScoreTeamKillReq(GameSession session, CScoreTeamKillReqMessage message)
         {
             var plr = session.Player;
-            plr.RoomInfo.PeerId = message.Score.Target;
+            var target = BotTarget(plr, message.Score.Target) ?? plr;
+            target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
             var killer = room.Players.GetValueOrDefault(message.Score.Killer.AccountId);
@@ -751,7 +767,7 @@ namespace Netsphere.Network.Services
             if (message.Score.Target.PeerId.Unk != 1)
                 return;
 
-            room.GameRuleManager.GameRule.OnScoreTeamKill(killer, plr, message.Score.Weapon);
+            room.GameRuleManager.GameRule.OnScoreTeamKill(killer, target, message.Score.Weapon);
         }
 
         [MessageHandler(typeof(CScoreHealAssistReqMessage))]
@@ -768,14 +784,15 @@ namespace Netsphere.Network.Services
         public void CScoreSuicideReq(GameSession session, CScoreSuicideReqMessage message)
         {
             var plr = session.Player;
-            plr.RoomInfo.PeerId = message.Id;
+            var target = BotTarget(plr, message.Id) ?? plr;
+            target.RoomInfo.PeerId = message.Id;
 
             //Only count kills on actual players, not sentry weapons (Unk: 1=Player, 2=Sentry, 3=Sentiforce)
             if (message.Id.PeerId.Unk != 1)
                 return;
 
             var room = plr.Room;
-            room.GameRuleManager.GameRule.OnScoreSuicide(plr);
+            room.GameRuleManager.GameRule.OnScoreSuicide(target);
         }
 
         [MessageHandler(typeof(CScoreReboundReqMessage))]
