@@ -236,6 +236,14 @@ namespace Netsphere
                 }
             }
 
+            // Players already logged in on the relay learn about the bots here, later logins get them in the relay login
+            foreach (var human in _players.Values.Where(p => !p.IsBot && p.RelaySession != null))
+            {
+                foreach (var bot in _players.Values.Where(p => p.IsBot))
+                    human.RelaySession.SendAsync(new Network.Message.Relay.SEnterLoginPlayerMessage(
+                        bot.RoomInfo.Slot, bot.Account.Id, bot.Account.Nickname));
+            }
+
             RoomManager.Channel.BroadcastRoom(this, new SChangeGameRoomAckMessage(this.Map<Room, RoomDto>()));
         }
 

@@ -710,6 +710,12 @@ namespace Netsphere.Network.Services
                     .ConfigureAwait(false);
             }
 
+            foreach (var bot in plr.Room.Players.Values.Where(p => p.IsBot))
+            {
+                await session.SendAsync(new Message.Relay.SEnterLoginPlayerMessage(bot.RoomInfo.Slot, bot.Account.Id, bot.Account.Nickname))
+                    .ConfigureAwait(false);
+            }
+
             plr.Room.Group.Join(session.HostId);
             await session.SendAsync(new Message.Relay.SNotifyLoginResultMessage(0))
                 .ConfigureAwait(false);
