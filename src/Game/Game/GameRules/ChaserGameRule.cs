@@ -247,7 +247,7 @@ namespace Netsphere.Game.GameRules
                 else
                 {
                     // Send Score update packets to remaining players
-                    plrInRoom.Session.SendAsync(new SSlaughterAttackPointAckMessage
+                    plrInRoom.Session?.SendAsync(new SSlaughterAttackPointAckMessage
                     {
                         AccountId = plr.Account.Id,
                         Unk1 = 1,
