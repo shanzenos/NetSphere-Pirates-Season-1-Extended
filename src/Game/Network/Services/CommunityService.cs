@@ -83,7 +83,15 @@ namespace Netsphere.Network.Services
                 return;
             }
 
+            // Bots are only in rooms, not in the channel player list
             Player target;
+            if (plr.Room != null && plr.Room.Players.TryGetValue(accountId, out target) && target.IsBot)
+            {
+                await session.SendAsync(new SUserDataAckMessage(target.Map<Player, UserDataDto>()))
+                    .ConfigureAwait(false);
+                return;
+            }
+
             if (plr.Channel == null || !plr.Channel.Players.TryGetValue(accountId, out target))
                 return;
 
