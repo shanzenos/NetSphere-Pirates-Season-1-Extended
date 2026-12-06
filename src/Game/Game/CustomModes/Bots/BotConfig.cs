@@ -1,0 +1,127 @@
+using System;
+using System.Linq;
+using System.Threading;
+using Newtonsoft.Json;
+
+// ReSharper disable once CheckNamespace
+namespace Netsphere.Game.CustomModes.Bots
+{
+    // JSON settings for bot matches "data\custom\gamemodes\bots.json"
+    internal class BotConfig
+    {
+        private static readonly Lazy<BotConfig> s_instance = new Lazy<BotConfig>(
+            () => CustomModeConfig.Load<BotConfig>("bots.json", c =>
+                c.Presets != null && c.Presets.Length > 0 &&
+                c.WeaponPools != null && c.WeaponPools.Length == 3));
+
+        private static readonly Random Rng = new Random();
+        private static int s_nextBotId = 1_900_000_000;
+
+        public static BotConfig Instance => s_instance.Value;
+
+        [JsonProperty("enabled")]
+        public bool Enabled { get; set; } = true;
+
+        // Rooms with this text in their name get bots, an empty value gives every room of the rules below bots
+        [JsonProperty("room_tag")]
+        public string RoomTag { get; set; } = "[bots]";
+
+        [JsonProperty("rules")]
+        public GameRule[] Rules { get; set; } =
+        {
+            GameRule.Deathmatch, GameRule.BattleRoyal, GameRule.Chaser, GameRule.Touchdown
+        };
+
+        // Used in order, extra bots wrap around the list
+        // Empty costumes use the client default, empty weapons are picked from the pools below
+        [JsonProperty("presets")]
+        public BotPreset[] Presets { get; set; } =
+        {
+            new BotPreset { Nickname = "Bot Alpha" },
+            new BotPreset { Nickname = "Bot Bravo" },
+            new BotPreset { Nickname = "Bot Charlie" },
+            new BotPreset { Nickname = "Bot Delta" },
+            new BotPreset { Nickname = "Bot Echo" },
+            new BotPreset { Nickname = "Bot Foxtrot" },
+            new BotPreset { Nickname = "Bot Golf" },
+            new BotPreset { Nickname = "Bot Hotel" }
+        };
+
+        // Item ids a random loadout picks from, one list per weapon slot
+        [JsonProperty("weapon_pools")]
+        public uint[][] WeaponPools { get; set; } =
+        {
+            new uint[] { 2000001, 2000002, 2000003, 2010001, 2010002, 2020001, 2030001, 2040001 },
+            new uint[] { 2010001, 2010002, 2010004, 2020001 },
+            new uint[] { 2000005 }
+        };
+
+        public bool AppliesTo(RoomCreationOptions options)
+        {
+            if (!Enabled || !Rules.Contains(options.MatchKey.GameRule))
+                return false;
+
+            return string.IsNullOrEmpty(RoomTag) ||
+                   (options.Name ?? "").IndexOf(RoomTag, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        public Player CreateBot(int index)
+        {
+            var preset = Presets[index % Presets.Length];
+            var dto = new Netsphere.Database.Auth.AccountDto
+            {
+                Id = Interlocked.Increment(ref s_nextBotId),
+                Username = preset.Nickname,
+                Nickname = preset.Nickname,
+                SecurityLevel = (byte)SecurityLevel.User
+            };
+
+            var weapons = new uint[3];
+            for (var i = 0; i < weapons.Length; i++)
+            {
+                if (preset.Weapons != null && i < preset.Weapons.Length && preset.Weapons[i] != 0)
+                    weapons[i] = preset.Weapons[i];
+                else if (WeaponPools[i].Length > 0)
+                    weapons[i] = WeaponPools[i][Rng.Next(WeaponPools[i].Length)];
+            }
+
+            return new Player(new Account(dto), preset.Level, 0)
+            {
+                Loadout = new BotLoadout
+                {
+                    Costumes = preset.Costumes ?? new uint[0],
+                    Weapons = weapons,
+                    Skill = preset.Skill
+                }
+            };
+        }
+    }
+
+    internal class BotPreset
+    {
+        [JsonProperty("nickname")]
+        public string Nickname { get; set; } = "Bot";
+
+        [JsonProperty("level")]
+        public byte Level { get; set; } = 30;
+
+        // Costume item ids in the client's costume slot order
+        [JsonProperty("costumes")]
+        public uint[] Costumes { get; set; } = new uint[0];
+
+        // Item ids for weapon slots 1-3, 0 or missing entries are picked from the weapon pools
+        [JsonProperty("weapons")]
+        public uint[] Weapons { get; set; } = new uint[0];
+
+        // Skill item id, 0 for none
+        [JsonProperty("skill")]
+        public uint Skill { get; set; }
+    }
+
+    internal class BotLoadout
+    {
+        public uint[] Costumes { get; set; }
+        public uint[] Weapons { get; set; }
+        public uint Skill { get; set; }
+    }
+}

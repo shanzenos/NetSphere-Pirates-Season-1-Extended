@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BlubLib.Threading.Tasks;
 using ExpressMapper.Extensions;
+using Netsphere.Game.CustomModes.Bots;
 using Netsphere.Game.Systems;
 using System.Threading.Tasks;
 using Netsphere.Network;
@@ -133,7 +134,7 @@ namespace Netsphere
                 if (_hostUpdateTimer >= _hostUpdateTime)
                 {
                     var lowest = GetPlayerWithLowestPing();
-                    if (Host != lowest)
+                    if (lowest != null && Host != lowest)
                     {
                         var diff = Math.Abs(Host.Session.UnreliablePing - lowest.Session.UnreliablePing);
                         if (diff >= PingDifferenceForChange)
@@ -171,18 +172,7 @@ namespace Netsphere
             if (_kickedPlayers.ContainsKey(plr.Account.Id))
                 throw new RoomAccessDeniedException();
 
-            using (_slotIdSync.Lock())
-            {
-                byte id = 3;
-                while (Players.Values.Any(p => p.RoomInfo.Slot == id))
-                    id++;
-
-                plr.RoomInfo.Slot = id;
-
-                // Make sure an old PeerID is not re-assigned to a rejoining player
-                var gen = _peerIdSeq.AddOrUpdate(plr.Account.Id, (byte)0, (_, prev) => (byte)(prev + 1));
-                plr.RoomInfo.PeerId = new LongPeerId(plr.Account.Id, new PeerId(gen, id, 1));
-            }
+            AssignSlot(plr);
 
             plr.RoomInfo.State = PlayerState.Lobby;
             plr.RoomInfo.Mode = PlayerGameMode.Normal;
@@ -210,6 +200,74 @@ namespace Netsphere
             OnPlayerJoining(new RoomPlayerEventArgs(plr));
         }
 
+        private void AssignSlot(Player plr)
+        {
+            using (_slotIdSync.Lock())
+            {
+                byte id = 3;
+                while (Players.Values.Any(p => p.RoomInfo.Slot == id))
+                    id++;
+
+                plr.RoomInfo.Slot = id;
+
+                // Make sure an old PeerID is not re-assigned to a rejoining player
+                var gen = _peerIdSeq.AddOrUpdate(plr.Account.Id, (byte)0, (_, prev) => (byte)(prev + 1));
+                plr.RoomInfo.PeerId = new LongPeerId(plr.Account.Id, new PeerId(gen, id, 1));
+            }
+        }
+
+        // Fills the free player slots with bots, they are teamed and announced like real players
+        public void AddBots()
+        {
+            if (_players.Values.Any(p => p.IsBot))
+                return;
+
+            var botCount = Options.MatchKey.PlayerLimit - _players.Count;
+            for (var i = 0; i < botCount; i++)
+            {
+                var bot = BotConfig.Instance.CreateBot(i);
+                try
+                {
+                    AddBot(bot);
+                }
+                catch (TeamLimitReachedException)
+                {
+                    break;
+                }
+            }
+
+            RoomManager.Channel.BroadcastRoom(this, new SChangeGameRoomAckMessage(this.Map<Room, RoomDto>()));
+        }
+
+        private void AddBot(Player bot)
+        {
+            AssignSlot(bot);
+
+            bot.RoomInfo.State = PlayerState.Lobby;
+            bot.RoomInfo.Mode = PlayerGameMode.Normal;
+            bot.RoomInfo.Stats = GameRuleManager.GameRule.GetPlayerRecord(bot);
+            bot.RoomInfo.Reset();
+            bot.RoomInfo.IsReady = true;
+            TeamManager.Join(bot);
+
+            _players.TryAdd(bot.Account.Id, bot);
+            bot.Room = this;
+
+            Broadcast(new SEnteredPlayerAckMessage(bot.Map<Player, RoomPlayerDto>()));
+            Broadcast(new SEnterPlayerAckMessage(bot.Account.Id, bot.Account.Nickname,
+                (byte)bot.RoomInfo.Team.Team, bot.RoomInfo.Mode, (int)bot.TotalExperience));
+        }
+
+        private void RemoveBots()
+        {
+            foreach (var bot in _players.Values.Where(p => p.IsBot).ToArray())
+            {
+                bot.RoomInfo.Team.Leave(bot);
+                _players.Remove(bot.Account.Id);
+                bot.Room = null;
+            }
+        }
+
         public void Leave(Player plr, RoomLeaveReason roomLeaveReason = RoomLeaveReason.Left)
         {
             if (plr.Room != this)
@@ -233,8 +291,10 @@ namespace Netsphere
             OnPlayerLeft(new RoomPlayerEventArgs(plr)); //If someone leaves, host is selected from lowestping player
 
 
-            if (Players.Count == 0)
+            // Bots do not keep a room alive
+            if (!_players.Values.Any(p => !p.IsBot))
             {
+                RemoveBots();
                 RoomManager.Remove(this); //anti-stuck, remove if empty
                 return;
             }
@@ -397,9 +457,14 @@ namespace Netsphere
 
         private Player GetPlayerWithLowestPing() //player with lowest ping defined here
         {
-            var candidates = _players.Values.Where(plr => plr.RoomInfo.Mode == PlayerGameMode.Normal).ToArray();
+            // Bots have no connection so they can't be master or host
+            var humans = _players.Values.Where(plr => !plr.IsBot).ToArray();
+            var candidates = humans.Where(plr => plr.RoomInfo.Mode == PlayerGameMode.Normal).ToArray();
             if (candidates.Length == 0)
-                candidates = _players.Values.ToArray();
+                candidates = humans;
+
+            if (candidates.Length == 0)
+                return null;
 
             return candidates.Aggregate((lowestPlayer, player) => (lowestPlayer == null || player.Session.UnreliablePing < lowestPlayer.Session.UnreliablePing ? player : lowestPlayer));
         }
@@ -459,19 +524,19 @@ namespace Netsphere
             public void Broadcast(IGameMessage message)
         {
             foreach (var plr in _players.Values)
-                plr.Session.SendAsync(message);
+                plr.Session?.SendAsync(message);
         }
 
         public void Broadcast(IGameRuleMessage message)
         {
             foreach (var plr in _players.Values)
-                plr.Session.SendAsync(message);
+                plr.Session?.SendAsync(message);
         }
 
         public void Broadcast(IChatMessage message)
         {
             foreach (var plr in _players.Values)
-                plr.Session.SendAsync(message);
+                plr.Session?.SendAsync(message);
         }
 
         public void BroadcastBriefing(bool isResult = false)

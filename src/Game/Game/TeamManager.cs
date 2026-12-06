@@ -289,19 +289,19 @@ namespace Netsphere.Game.Systems
         public void Broadcast(IGameMessage message)
         {
             foreach (var plr in _players.Values)
-                plr.Session.SendAsync(message);
+                plr.Session?.SendAsync(message);
         }
 
         public void Broadcast(IGameRuleMessage message)
         {
             foreach (var plr in _players.Values)
-                plr.Session.SendAsync(message);
+                plr.Session?.SendAsync(message);
         }
 
         public void Broadcast(IChatMessage message)
         {
             foreach (var plr in _players.Values)
-                plr.ChatSession.SendAsync(message);
+                plr.ChatSession?.SendAsync(message);
         }
 
         #endregion

@@ -238,6 +238,28 @@ namespace Netsphere
             RoomInfo = new PlayerRoomInfo();
         }
 
+        // Bot players have no session and are never saved
+        internal bool IsBot { get; }
+        internal Netsphere.Game.CustomModes.Bots.BotLoadout Loadout { get; set; }
+
+        public Player(Account account, byte level, uint totalExperience)
+        {
+            IsBot = true;
+            Account = account;
+            _level = level;
+            _totalExperience = totalExperience;
+
+            var dto = new PlayerDto { Level = level, TotalExperience = (int)totalExperience };
+            Settings = new PlayerSettingManager(this, dto);
+            DenyManager = new DenyManager(this, dto);
+            Mailbox = new Mailbox(this, dto);
+            LicenseManager = new LicenseManager(this, dto);
+            Inventory = new Inventory(this, dto);
+            CharacterManager = new CharacterManager(this, dto);
+            stats = new StatsManager(this, dto);
+            RoomInfo = new PlayerRoomInfo();
+        }
+
         /// <summary>
         /// Gains experiences and levels up if the player earned enough experience
         /// </summary>
@@ -399,7 +421,7 @@ namespace Netsphere
                 if (string.IsNullOrWhiteSpace(text))
                     continue;
 
-                Session.SendAsync(new SAdminActionAckMessage
+                Session?.SendAsync(new SAdminActionAckMessage
                 {
                     Result = 0,
                     Message = text.StartsWith(color) ? text : color + text
@@ -413,7 +435,7 @@ namespace Netsphere
         /// <param name="message">The message to send</param>
         public void SendNotice(string message)
         {
-            Session.SendAsync(new SNoticeMessageAckMessage(message));
+            Session?.SendAsync(new SNoticeMessageAckMessage(message));
         }
 
         /// <summary>

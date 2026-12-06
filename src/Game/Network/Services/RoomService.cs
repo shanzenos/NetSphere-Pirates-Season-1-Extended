@@ -33,6 +33,9 @@ namespace Netsphere.Network.Services
             session.SendAsync(new SChangeMasterAckMessage(plr.Room.Master.Account.Id));
             session.SendAsync(new SChangeRefeReeAckMessage(plr.Room.Host.Account.Id));
 
+            if (plr.Room.Creator == plr && Netsphere.Game.CustomModes.Bots.BotConfig.Instance.AppliesTo(plr.Room.Options))
+                plr.Room.AddBots();
+
             // If it's a chaser room, don't send briefing on join, only send it to the player joining mid-match
             if (gameRule.GameRule == GameRule.Chaser && gameRule.StateMachine.IsInState(GameRuleState.Playing))
                 plr.Room.SendBriefing(plr);

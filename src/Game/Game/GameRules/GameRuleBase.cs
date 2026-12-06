@@ -277,14 +277,14 @@ namespace Netsphere.Game.GameRules
                                 team =>
                                     team.Values.Where(
                                         plr =>
-                                            plr.RoomInfo.IsReady || Room.Master == plr ||
+                                            plr.RoomInfo.IsReady || plr.IsBot || Room.Master == plr ||
                                             plr.RoomInfo.Mode == PlayerGameMode.Spectate)))
                     {
                         plr.RoomInfo.Reset();
                         plr.RoomInfo.State = plr.RoomInfo.Mode == PlayerGameMode.Normal
                             ? PlayerState.Alive
                             : PlayerState.Spectating;
-                        plr.Session.SendAsync(new SBeginRoundAckMessage());
+                        plr.Session?.SendAsync(new SBeginRoundAckMessage());
                     }
 
                     Room.BroadcastBriefing();
@@ -312,14 +312,14 @@ namespace Netsphere.Game.GameRules
                                 team =>
                                     team.Values.Where(
                                         plr =>
-                                            plr.RoomInfo.IsReady || Room.Master == plr ||
+                                            plr.RoomInfo.IsReady || plr.IsBot || Room.Master == plr ||
                                             plr.RoomInfo.Mode == PlayerGameMode.Spectate)))
                     {
                         plr.RoomInfo.Reset();
                         plr.RoomInfo.State = plr.RoomInfo.Mode == PlayerGameMode.Normal
                             ? PlayerState.Alive
                             : PlayerState.Spectating;
-                        plr.Session.SendAsync(new SBeginRoundAckMessage());
+                        plr.Session?.SendAsync(new SBeginRoundAckMessage());
                     }
 
                     Room.BroadcastBriefing();
