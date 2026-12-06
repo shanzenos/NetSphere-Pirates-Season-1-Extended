@@ -32,6 +32,7 @@ namespace Netsphere
         private readonly ConcurrentDictionary<ulong, byte> _peerIdSeq = new ConcurrentDictionary<ulong, byte>();
         private readonly TimeSpan _hostUpdateTime = TimeSpan.FromSeconds(30);
         private readonly TimeSpan _changingRulesTime = TimeSpan.FromSeconds(5);
+        private readonly BotChat _botChat;
 
         private const uint PingDifferenceForChange = 25; // CHECK THIS
 
@@ -102,6 +103,7 @@ namespace Netsphere
             TeamManager = new TeamManager(this);
             GameRuleManager = new GameRuleManager(this);
             Group = group;
+            _botChat = new BotChat(this);
 
             TeamManager.TeamChanged += TeamManager_TeamChanged;
 
@@ -158,6 +160,7 @@ namespace Netsphere
                 }
             }
 
+            _botChat.Update(delta);
             GameRuleManager.Update(delta);
         }
 
@@ -484,7 +487,11 @@ namespace Netsphere
 
         private void GameRuleManager_OnGameRuleChanged(object sender, EventArgs e)
         {
-            GameRuleManager.GameRule.StateMachine.OnTransitioned(t => OnStateChanged());
+            GameRuleManager.GameRule.StateMachine.OnTransitioned(t =>
+            {
+                OnStateChanged();
+                _botChat.OnTransition(t.Source, t.Destination);
+            });
 
             foreach (var plr in Players.Values)
             {

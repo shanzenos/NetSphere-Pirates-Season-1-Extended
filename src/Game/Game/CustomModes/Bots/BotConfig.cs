@@ -56,6 +56,9 @@ namespace Netsphere.Game.CustomModes.Bots
             new uint[] { 2000005 }
         };
 
+        [JsonProperty("chat")]
+        public BotChatConfig Chat { get; set; } = new BotChatConfig();
+
         public bool AppliesTo(RoomCreationOptions options)
         {
             if (!Enabled || !Rules.Contains(options.MatchKey.GameRule))
@@ -116,6 +119,42 @@ namespace Netsphere.Game.CustomModes.Bots
         // Skill item id, 0 for none
         [JsonProperty("skill")]
         public uint Skill { get; set; }
+    }
+
+    internal class BotChatConfig
+    {
+        [JsonProperty("enabled")]
+        public bool Enabled { get; set; } = true;
+
+        // Seconds between random lines while the room waits in the lobby
+        [JsonProperty("lobby_interval_min")]
+        public int LobbyIntervalMin { get; set; } = 120;
+
+        [JsonProperty("lobby_interval_max")]
+        public int LobbyIntervalMax { get; set; } = 300;
+
+        // Chance (0-100) that one random bot says something when a match starts or ends
+        [JsonProperty("reply_chance")]
+        public int ReplyChance { get; set; } = 30;
+
+        [JsonProperty("lobby")]
+        public string[] Lobby { get; set; } =
+        {
+            "Hurry up!", "Ready for the next match?", "Let's go!", "Anyone ready?",
+            "Start the game already", "Waiting...", "I'm ready", "Come on, start it!"
+        };
+
+        [JsonProperty("match_start")]
+        public string[] MatchStart { get; set; } =
+        {
+            "Let's go!", "Good luck!", "GL HF", "Here we go!", "Bring it on!"
+        };
+
+        [JsonProperty("match_end")]
+        public string[] MatchEnd { get; set; } =
+        {
+            "GG", "That was fun", "GG WP", "Nice game!", "Rematch?", "Close one!", "Ready for the next match?"
+        };
     }
 
     internal class BotLoadout
