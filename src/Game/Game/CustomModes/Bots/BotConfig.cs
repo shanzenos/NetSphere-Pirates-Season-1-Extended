@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Newtonsoft.Json;
@@ -16,7 +17,8 @@ namespace Netsphere.Game.CustomModes.Bots
                 System.IO.Path.Combine(CustomModeConfig.RootDirectory, "bots")));
 
         private static readonly Random Rng = new Random();
-        private static int s_nextBotId = 1_900_000_000;
+        private const int BotIdBase = 1_900_000_000;
+        private static int s_botSeq;
 
         public static BotConfig Instance => s_instance.Value;
 
@@ -33,7 +35,7 @@ namespace Netsphere.Game.CustomModes.Bots
             GameRule.Deathmatch, GameRule.BattleRoyal, GameRule.Chaser, GameRule.Touchdown
         };
 
-        // Used in order, extra bots wrap around the list
+        // A new bot takes a random preset that is not in the room yet, extra bots reuse one with a number
         // Empty costumes use the client default, empty weapons are picked from the pools below
         [JsonProperty("presets")]
         public BotPreset[] Presets { get; set; } =
@@ -41,11 +43,19 @@ namespace Netsphere.Game.CustomModes.Bots
             new BotPreset { Nickname = "Bot Alpha" },
             new BotPreset { Nickname = "Bot Bravo" },
             new BotPreset { Nickname = "Bot Charlie" },
-            new BotPreset { Nickname = "Bot Delta" },
-            new BotPreset { Nickname = "Bot Echo" },
+            new BotPreset { Nickname = "Bot Delta", Female = true },
+            new BotPreset { Nickname = "Bot Echo", Female = true },
             new BotPreset { Nickname = "Bot Foxtrot" },
             new BotPreset { Nickname = "Bot Golf" },
-            new BotPreset { Nickname = "Bot Hotel" }
+            new BotPreset { Nickname = "Bot Hotel" },
+            new BotPreset { Nickname = "Bot India", Female = true },
+            new BotPreset { Nickname = "Bot Juliet", Female = true },
+            new BotPreset { Nickname = "Bot Kilo" },
+            new BotPreset { Nickname = "Bot Lima", Female = true },
+            new BotPreset { Nickname = "Bot Mike" },
+            new BotPreset { Nickname = "Bot November", Female = true },
+            new BotPreset { Nickname = "Bot Oscar" },
+            new BotPreset { Nickname = "Bot Sierra", Female = true }
         };
 
         // Item ids a random loadout picks from, one list per weapon slot
@@ -69,25 +79,36 @@ namespace Netsphere.Game.CustomModes.Bots
                    (options.Name ?? "").IndexOf(RoomTag, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        public Player CreateBot(int index)
+        public Player CreateBot(ICollection<string> usedNames)
         {
-            var preset = Presets[index % Presets.Length];
+            BotPreset preset;
+            var weapons = new uint[3];
+            lock (Rng)
+            {
+                var free = Presets.Where(p => !usedNames.Contains(p.Nickname)).ToArray();
+                preset = free.Length > 0 ? free[Rng.Next(free.Length)] : Presets[Rng.Next(Presets.Length)];
+
+                for (var i = 0; i < weapons.Length; i++)
+                {
+                    if (preset.Weapons != null && i < preset.Weapons.Length && preset.Weapons[i] != 0)
+                        weapons[i] = preset.Weapons[i];
+                    else if (WeaponPools[i].Length > 0)
+                        weapons[i] = WeaponPools[i][Rng.Next(WeaponPools[i].Length)];
+                }
+            }
+
+            var nickname = preset.Nickname;
+            for (var n = 2; usedNames.Contains(nickname); n++)
+                nickname = $"{preset.Nickname} {n}";
+
+            // Clients read the bot's model from its id, odd ids are female
             var dto = new Netsphere.Database.Auth.AccountDto
             {
-                Id = Interlocked.Increment(ref s_nextBotId),
-                Username = preset.Nickname,
-                Nickname = preset.Nickname,
+                Id = BotIdBase + Interlocked.Add(ref s_botSeq, 2) + (preset.Female ? 1 : 0),
+                Username = nickname,
+                Nickname = nickname,
                 SecurityLevel = (byte)SecurityLevel.User
             };
-
-            var weapons = new uint[3];
-            for (var i = 0; i < weapons.Length; i++)
-            {
-                if (preset.Weapons != null && i < preset.Weapons.Length && preset.Weapons[i] != 0)
-                    weapons[i] = preset.Weapons[i];
-                else if (WeaponPools[i].Length > 0)
-                    weapons[i] = WeaponPools[i][Rng.Next(WeaponPools[i].Length)];
-            }
 
             return new Player(new Account(dto), preset.Level, 0)
             {
@@ -108,6 +129,10 @@ namespace Netsphere.Game.CustomModes.Bots
 
         [JsonProperty("level")]
         public byte Level { get; set; } = 30;
+
+        // Female character model
+        [JsonProperty("female")]
+        public bool Female { get; set; }
 
         // Costume item ids in the client's costume slot order
         [JsonProperty("costumes")]
