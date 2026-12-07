@@ -33,6 +33,7 @@ namespace Netsphere
         private readonly TimeSpan _hostUpdateTime = TimeSpan.FromSeconds(30);
         private readonly TimeSpan _changingRulesTime = TimeSpan.FromSeconds(5);
         private readonly BotChat _botChat;
+        private bool _botsEnabled;
 
         private const uint PingDifferenceForChange = 25; // CHECK THIS
 
@@ -222,16 +223,33 @@ namespace Netsphere
         // Fills the free player slots with bots, they are teamed and announced like real players
         public void AddBots()
         {
-            if (_players.Values.Any(p => p.IsBot))
+            if (_botsEnabled)
                 return;
 
+            _botsEnabled = true;
+            FillBots();
+        }
+
+        // Bots take every free slot while the room waits for a match
+        public void FillBots()
+        {
+            if (!_botsEnabled || IsChangingRules || !_players.Values.Any(p => !p.IsBot) ||
+                !GameRuleManager.GameRule.StateMachine.IsInState(GameRuleState.Waiting))
+                return;
+
+            var added = new List<Player>();
             var botCount = Options.MatchKey.PlayerLimit - _players.Count;
+            var index = _players.Values.Count(p => p.IsBot);
             for (var i = 0; i < botCount; i++)
             {
-                var bot = BotConfig.Instance.CreateBot(i);
+                if (!TeamManager.Values.Any(t => t.Players.Count() < t.PlayerLimit))
+                    break;
+
+                var bot = BotConfig.Instance.CreateBot(index + i);
                 try
                 {
                     AddBot(bot);
+                    added.Add(bot);
                 }
                 catch (TeamLimitReachedException)
                 {
@@ -239,10 +257,13 @@ namespace Netsphere
                 }
             }
 
+            if (added.Count == 0)
+                return;
+
             // Players already logged in on the relay learn about the bots here, later logins get them in the relay login
             foreach (var human in _players.Values.Where(p => !p.IsBot && p.RelaySession != null))
             {
-                foreach (var bot in _players.Values.Where(p => p.IsBot))
+                foreach (var bot in added)
                     human.RelaySession.SendAsync(new Network.Message.Relay.SEnterLoginPlayerMessage(
                         bot.RoomInfo.Slot, bot.Account.Id, bot.Account.Nickname));
             }
@@ -322,6 +343,8 @@ namespace Netsphere
 
                     if (Host == plr)
                         ChangeHost(next);
+
+                    FillBots();
                 }
                 else
                 {
@@ -491,6 +514,8 @@ namespace Netsphere
             {
                 OnStateChanged();
                 _botChat.OnTransition(t.Source, t.Destination);
+                if (t.Destination == GameRuleState.Waiting)
+                    FillBots();
             });
 
             foreach (var plr in Players.Values)

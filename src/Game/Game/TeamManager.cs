@@ -94,8 +94,22 @@ namespace Netsphere.Game.Systems
             }
             catch (TeamLimitReachedException)
             {
-                plr.Session.SendAsync(new SChangeTeamFailAckMessage(ChangeTeamResult.Full));
+                // A bot in the full team gives its slot up and takes the player's old one
+                var bot = targetTeam.Players.FirstOrDefault(p => p.IsBot);
+                if (bot == null)
+                {
+                    plr.Session.SendAsync(new SChangeTeamFailAckMessage(ChangeTeamResult.Full));
+                    return;
+                }
+
+                targetTeam.Leave(bot);
+                targetTeam.Join(plr);
+                OnTeamChanged(oldTeam, targetTeam, plr);
+                oldTeam.Join(bot);
+                Broadcast(new SChangeTeamAckMessage(bot.Account.Id, oldTeam.Team, bot.RoomInfo.Mode));
             }
+
+            Room.FillBots();
         }
 
         public void ChangeMode(Player plr, PlayerGameMode mode)
