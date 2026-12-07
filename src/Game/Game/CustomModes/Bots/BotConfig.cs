@@ -148,6 +148,10 @@ namespace Netsphere.Game.CustomModes.Bots
         [JsonProperty("kill_chance")]
         public int KillChance { get; set; } = 12;
 
+        // Chance (0-100) that a triggered line is skipped and the bot stays quiet
+        [JsonProperty("skip_chance")]
+        public int SkipChance { get; set; } = 30;
+
         [JsonProperty("lobby")]
         public string[] Lobby { get; set; } =
         {

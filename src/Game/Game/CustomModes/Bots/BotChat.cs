@@ -110,7 +110,7 @@ namespace Netsphere.Game.CustomModes.Bots
 
         private void Say(Player bot, string[] phrases, TimeSpan delay)
         {
-            if (phrases == null || phrases.Length == 0)
+            if (phrases == null || phrases.Length == 0 || Rng.Next(100) < Config.SkipChance)
                 return;
 
             lock (_queue)
