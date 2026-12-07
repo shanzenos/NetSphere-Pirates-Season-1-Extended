@@ -137,6 +137,7 @@ namespace Netsphere.Game.GameRules
             killer.RoomInfo.Stats.Kills++;
             killer.TotalKills++;
             killer.stats.Kills++;
+            Room.BotChat?.OnKill(killer, target);
             //target.RoomInfo.Stats.Deaths++; //original
 
             //if (assist != null) //original

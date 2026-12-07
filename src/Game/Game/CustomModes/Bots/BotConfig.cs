@@ -128,26 +128,64 @@ namespace Netsphere.Game.CustomModes.Bots
 
         // Seconds between random lines while the room waits in the lobby
         [JsonProperty("lobby_interval_min")]
-        public int LobbyIntervalMin { get; set; } = 120;
+        public int LobbyIntervalMin { get; set; } = 90;
 
         [JsonProperty("lobby_interval_max")]
-        public int LobbyIntervalMax { get; set; } = 300;
+        public int LobbyIntervalMax { get; set; } = 220;
+
+        // Seconds between random lines during a match
+        [JsonProperty("match_interval_min")]
+        public int MatchIntervalMin { get; set; } = 45;
+
+        [JsonProperty("match_interval_max")]
+        public int MatchIntervalMax { get; set; } = 120;
 
         // Chance (0-100) that one random bot says something when a match starts or ends
         [JsonProperty("reply_chance")]
-        public int ReplyChance { get; set; } = 30;
+        public int ReplyChance { get; set; } = 35;
+
+        // Chance (0-100) that a bot comments on a kill or on being killed
+        [JsonProperty("kill_chance")]
+        public int KillChance { get; set; } = 12;
 
         [JsonProperty("lobby")]
         public string[] Lobby { get; set; } =
         {
             "Hurry up!", "Ready for the next match?", "Let's go!", "Anyone ready?",
-            "Start the game already", "Waiting...", "I'm ready", "Come on, start it!"
+            "Start the game already", "Waiting...", "I'm ready", "Come on, start it!",
+            "Who's hosting?", "Pick a good map", "I'm warmed up", "Let's play already",
+            "Teams look fair to me", "Don't go easy on me", "I've been practicing",
+            "Is everyone here?", "Can we start?", "Nice outfit", "Who wants a 1v1?",
+            "Zzz...", "Let's make this quick", "Ready when you are"
         };
 
         [JsonProperty("match_start")]
         public string[] MatchStart { get; set; } =
         {
-            "Let's go!", "Good luck!", "GL HF", "Here we go!", "Bring it on!"
+            "Let's go!", "Good luck!", "GL HF", "Here we go!", "Bring it on!",
+            "Time to fight!", "Don't hold back!", "Let's win this!"
+        };
+
+        [JsonProperty("match")]
+        public string[] Match { get; set; } =
+        {
+            "Bring it on!", "I'm going after the enemy team!", "Push forward!", "Cover me!",
+            "Where are they?", "Watch your back!", "Stick together!", "Come out and fight!",
+            "I've got this!", "Keep it up!", "They're over here!", "Don't let them escape!"
+        };
+
+        [JsonProperty("kill")]
+        public string[] Kill { get; set; } =
+        {
+            "Too easy!", "Got one!", "Next!", "Gotcha!", "Down you go!", "Is that all?",
+            "Nice try!", "Who's next?"
+        };
+
+        [JsonProperty("death")]
+        public string[] Death { get; set; } =
+        {
+            "Ouch!", "Lucky shot!", "I'll get you next time!", "No way!", "Not again...",
+            "Nice one", "Hey!"
         };
 
         [JsonProperty("match_end")]

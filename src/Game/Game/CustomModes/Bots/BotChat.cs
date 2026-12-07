@@ -15,6 +15,8 @@ namespace Netsphere.Game.CustomModes.Bots
         private readonly List<Line> _queue = new List<Line>();
         private TimeSpan _time;
         private TimeSpan _nextLobbyLine;
+        private TimeSpan _nextMatchLine;
+        private TimeSpan _nextKillLine;
 
         public BotChat(Room room)
         {
@@ -30,13 +32,20 @@ namespace Netsphere.Game.CustomModes.Bots
             if (Config == null || !Config.Enabled)
                 return;
 
-            if (_room.GameRuleManager.GameRule?.StateMachine.IsInState(GameRuleState.Waiting) == true &&
-                _time >= _nextLobbyLine)
+            var state = _room.GameRuleManager.GameRule?.StateMachine;
+            if (state?.IsInState(GameRuleState.Waiting) == true && _time >= _nextLobbyLine)
             {
                 var bots = Bots();
                 if (bots.Length > 0)
                     Say(bots[Rng.Next(bots.Length)], Config.Lobby, TimeSpan.Zero);
                 ScheduleLobbyLine();
+            }
+            else if (state?.IsInState(GameRuleState.Playing) == true && _time >= _nextMatchLine)
+            {
+                var bots = Bots();
+                if (bots.Length > 0)
+                    Say(bots[Rng.Next(bots.Length)], Config.Match, TimeSpan.Zero);
+                ScheduleMatchLine();
             }
 
             Line[] due;
@@ -62,11 +71,32 @@ namespace Netsphere.Game.CustomModes.Bots
                 return;
 
             if (source == GameRuleState.Waiting && destination == GameRuleState.Playing)
+            {
                 Reply(Config.MatchStart);
+                ScheduleMatchLine();
+            }
             else if (destination == GameRuleState.Result)
                 Reply(Config.MatchEnd);
             else if (destination == GameRuleState.Waiting)
                 ScheduleLobbyLine();
+        }
+
+        // Killer or victim bot sometimes comments, spaced out so a busy fight doesn't flood chat
+        public void OnKill(Player killer, Player target)
+        {
+            if (Config == null || !Config.Enabled || _time < _nextKillLine || Rng.Next(100) >= Config.KillChance)
+                return;
+
+            var killerBot = killer != null && killer.IsBot && killer != target;
+            var targetBot = target != null && target.IsBot;
+            if (killerBot && (!targetBot || Rng.Next(2) == 0))
+                Say(killer, Config.Kill, TimeSpan.FromSeconds(0.5 + Rng.NextDouble()));
+            else if (targetBot)
+                Say(target, Config.Death, TimeSpan.FromSeconds(0.5 + Rng.NextDouble()));
+            else
+                return;
+
+            _nextKillLine = _time + TimeSpan.FromSeconds(15);
         }
 
         private void Reply(string[] phrases)
@@ -97,6 +127,13 @@ namespace Netsphere.Game.CustomModes.Bots
             var min = Math.Max(1, Config?.LobbyIntervalMin ?? 120);
             var max = Math.Max(min, Config?.LobbyIntervalMax ?? 300);
             _nextLobbyLine = _time + TimeSpan.FromSeconds(min + Rng.NextDouble() * (max - min));
+        }
+
+        private void ScheduleMatchLine()
+        {
+            var min = Math.Max(1, Config?.MatchIntervalMin ?? 45);
+            var max = Math.Max(min, Config?.MatchIntervalMax ?? 120);
+            _nextMatchLine = _time + TimeSpan.FromSeconds(min + Rng.NextDouble() * (max - min));
         }
 
         private class Line

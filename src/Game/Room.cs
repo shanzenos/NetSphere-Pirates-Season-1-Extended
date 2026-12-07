@@ -35,6 +35,8 @@ namespace Netsphere
         private readonly BotChat _botChat;
         private bool _botsEnabled;
 
+        internal BotChat BotChat => _botChat;
+
         private const uint PingDifferenceForChange = 25; // CHECK THIS
 
         private bool _hadPlayers;
