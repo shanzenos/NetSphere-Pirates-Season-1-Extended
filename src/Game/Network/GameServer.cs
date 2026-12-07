@@ -439,8 +439,8 @@ namespace Netsphere.Network
                 .Member(dest => dest.IsNoIntrusion, src => src.Options.IsNoIntrusion)
                 .Member(dest => dest.Unk4, src => src.Options.Unk1)
                 .Member(dest => dest.Unk5, src => src.Options.Unk2)
-                .Member(dest => dest.ConnectingCount, src => src.TeamManager.Players.Count())
-                .Member(dest => dest.PlayerCount, src => src.TeamManager.Players.Count())
+                .Member(dest => dest.ConnectingCount, src => src.TeamManager.Players.Count(p => !p.IsBot))
+                .Member(dest => dest.PlayerCount, src => src.TeamManager.Players.Count(p => !p.IsBot))
                 .Member(dest => dest.Latency, src => src.GetLatency())
                 .Function(dest => dest.State, src =>
                 {

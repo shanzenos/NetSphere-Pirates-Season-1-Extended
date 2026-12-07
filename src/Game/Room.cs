@@ -172,11 +172,16 @@ namespace Netsphere
             if (plr.Room != null)
                 throw new RoomException("Player is already inside a room");
 
-            if (_players.Count > Options.MatchKey.PlayerLimit) // changed >= to >, fixes bugs
-                throw new RoomLimitReachedException();
-
             if (_kickedPlayers.ContainsKey(plr.Account.Id))
                 throw new RoomAccessDeniedException();
+
+            // A bot gives its slot up to a joining player when the room is full
+            if (_players.Count >= Options.MatchKey.PlayerLimit ||
+                !TeamManager.Values.Any(t => t.PlayerLimit > 0 && t.Players.Count() < t.PlayerLimit))
+                RemoveBotForPlayer();
+
+            if (_players.Count > Options.MatchKey.PlayerLimit) // changed >= to >, fixes bugs
+                throw new RoomLimitReachedException();
 
             AssignSlot(plr);
 
@@ -232,26 +237,32 @@ namespace Netsphere
             FillBots();
         }
 
-        // Bots take every free slot while the room waits for a match
+        // Bots take every free slot while the room waits for a match, and during a match where they can join
         public void FillBots()
         {
-            if (!_botsEnabled || IsChangingRules || !_players.Values.Any(p => !p.IsBot) ||
-                !GameRuleManager.GameRule.StateMachine.IsInState(GameRuleState.Waiting))
+            if (!_botsEnabled || IsChangingRules || !_players.Values.Any(p => !p.IsBot))
+                return;
+
+            var inMatch = BotsJoinMidMatch();
+            if (!inMatch && !GameRuleManager.GameRule.StateMachine.IsInState(GameRuleState.Waiting))
                 return;
 
             var added = new List<Player>();
             var botCount = Options.MatchKey.PlayerLimit - _players.Count;
-            var index = _players.Values.Count(p => p.IsBot);
+            var used = new HashSet<string>(_players.Values.Select(p => p.Account.Nickname), StringComparer.OrdinalIgnoreCase);
             for (var i = 0; i < botCount; i++)
             {
                 if (!TeamManager.Values.Any(t => t.Players.Count() < t.PlayerLimit))
                     break;
 
-                var bot = BotConfig.Instance.CreateBot(index + i);
+                var bot = BotConfig.Instance.CreateBot(used);
                 try
                 {
                     AddBot(bot);
+                    if (inMatch)
+                        bot.RoomInfo.State = PlayerState.Alive;
                     added.Add(bot);
+                    used.Add(bot.Account.Nickname);
                 }
                 catch (TeamLimitReachedException)
                 {
@@ -271,6 +282,38 @@ namespace Netsphere
             }
 
             RoomManager.Channel.BroadcastRoom(this, new SChangeGameRoomAckMessage(this.Map<Room, RoomDto>()));
+            if (inMatch)
+                BroadcastBriefing();
+        }
+
+        // Bots join a running match during a half or a free for all match, round based chaser waits for the room
+        private bool BotsJoinMidMatch()
+        {
+            var rule = GameRuleManager.GameRule;
+            if (rule.GameRule == GameRule.Chaser)
+                return false;
+
+            var sm = rule.StateMachine;
+            return sm.IsInState(GameRuleState.FirstHalf) || sm.IsInState(GameRuleState.SecondHalf) ||
+                   sm.IsInState(GameRuleState.Neutral);
+        }
+
+        // Takes one bot out of the team with the most bots, the chaser stays
+        private void RemoveBotForPlayer()
+        {
+            var chaser = (GameRuleManager.GameRule as Netsphere.Game.GameRules.ChaserGameRule)?.Chaser;
+            var bot = TeamManager.Values
+                .OrderByDescending(t => t.Players.Count(p => p.IsBot))
+                .SelectMany(t => t.Players.Where(p => p.IsBot && p != chaser))
+                .FirstOrDefault();
+            if (bot == null)
+                return;
+
+            Broadcast(new SLeavePlayerAckMessage(bot.Account.Id, bot.Account.Nickname, RoomLeaveReason.Left));
+            bot.RoomInfo.Team.Leave(bot);
+            _players.Remove(bot.Account.Id);
+            bot.Room = null;
+            OnPlayerLeft(new RoomPlayerEventArgs(bot));
         }
 
         private void AddBot(Player bot)
@@ -516,7 +559,7 @@ namespace Netsphere
             {
                 OnStateChanged();
                 _botChat.OnTransition(t.Source, t.Destination);
-                if (t.Destination == GameRuleState.Waiting)
+                if (t.Destination == GameRuleState.Waiting || t.Destination == GameRuleState.SecondHalf)
                     FillBots();
             });
 
