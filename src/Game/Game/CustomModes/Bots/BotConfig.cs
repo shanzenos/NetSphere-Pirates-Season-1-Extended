@@ -6,13 +6,14 @@ using Newtonsoft.Json;
 // ReSharper disable once CheckNamespace
 namespace Netsphere.Game.CustomModes.Bots
 {
-    // JSON settings for bot matches "data\custom\gamemodes\bots.json"
+    // JSON settings for bot matches "data\custom\bots\bots.json"
     internal class BotConfig
     {
         private static readonly Lazy<BotConfig> s_instance = new Lazy<BotConfig>(
             () => CustomModeConfig.Load<BotConfig>("bots.json", c =>
                 c.Presets != null && c.Presets.Length > 0 &&
-                c.WeaponPools != null && c.WeaponPools.Length == 3));
+                c.WeaponPools != null && c.WeaponPools.Length == 3,
+                System.IO.Path.Combine(CustomModeConfig.RootDirectory, "bots")));
 
         private static readonly Random Rng = new Random();
         private static int s_nextBotId = 1_900_000_000;
