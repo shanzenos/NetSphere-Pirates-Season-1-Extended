@@ -140,6 +140,13 @@ namespace Netsphere.Game.CustomModes.Bots
         [JsonProperty("match_interval_max")]
         public int MatchIntervalMax { get; set; } = 120;
 
+        // Seconds between random lines from the half time countdown until the second half starts
+        [JsonProperty("half_time_interval_min")]
+        public int HalfTimeIntervalMin { get; set; } = 15;
+
+        [JsonProperty("half_time_interval_max")]
+        public int HalfTimeIntervalMax { get; set; } = 30;
+
         // Chance (0-100) that one random bot says something when a match starts or ends
         [JsonProperty("reply_chance")]
         public int ReplyChance { get; set; } = 35;
@@ -176,6 +183,14 @@ namespace Netsphere.Game.CustomModes.Bots
             "Bring it on!", "I'm going after the enemy team!", "Push forward!", "Cover me!",
             "Where are they?", "Watch your back!", "Stick together!", "Come out and fight!",
             "I've got this!", "Keep it up!", "They're over here!", "Don't let them escape!"
+        };
+
+        [JsonProperty("half_time")]
+        public string[] HalfTime { get; set; } =
+        {
+            "Gonna get ya in the second half!", "Changing my loadout", "Get ready", "Halftime already?",
+            "Second half is ours", "Time for a breather", "We can turn this around", "Funny dance",
+            "Let's keep it up", "Gotta switch things up", "Round two, here we go"
         };
 
         [JsonProperty("kill")]

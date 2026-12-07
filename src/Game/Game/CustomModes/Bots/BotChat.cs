@@ -17,6 +17,7 @@ namespace Netsphere.Game.CustomModes.Bots
         private TimeSpan _nextLobbyLine;
         private TimeSpan _nextMatchLine;
         private TimeSpan _nextKillLine;
+        private TimeSpan _nextHalfTimeLine;
 
         public BotChat(Room room)
         {
@@ -33,7 +34,17 @@ namespace Netsphere.Game.CustomModes.Bots
                 return;
 
             var state = _room.GameRuleManager.GameRule?.StateMachine;
-            if (state?.IsInState(GameRuleState.Waiting) == true && _time >= _nextLobbyLine)
+            if (InHalfTime())
+            {
+                if (_time >= _nextHalfTimeLine)
+                {
+                    var bots = Bots();
+                    if (bots.Length > 0)
+                        Say(bots[Rng.Next(bots.Length)], Config.HalfTime, TimeSpan.Zero);
+                    ScheduleHalfTimeLine();
+                }
+            }
+            else if (state?.IsInState(GameRuleState.Waiting) == true && _time >= _nextLobbyLine)
             {
                 var bots = Bots();
                 if (bots.Length > 0)
@@ -75,6 +86,16 @@ namespace Netsphere.Game.CustomModes.Bots
                 Reply(Config.MatchStart);
                 ScheduleMatchLine();
             }
+            else if (destination == GameRuleState.EnteringHalfTime)
+            {
+                // Battle lines still waiting to be said are dropped once the half ends
+                lock (_queue)
+                    _queue.Clear();
+                Reply(Config.HalfTime);
+                ScheduleHalfTimeLine();
+            }
+            else if (destination == GameRuleState.SecondHalf)
+                ScheduleMatchLine();
             else if (destination == GameRuleState.Result)
                 Reply(Config.MatchEnd);
             else if (destination == GameRuleState.Waiting)
@@ -84,7 +105,7 @@ namespace Netsphere.Game.CustomModes.Bots
         // Killer or victim bot sometimes comments, spaced out so a busy fight doesn't flood chat
         public void OnKill(Player killer, Player target)
         {
-            if (Config == null || !Config.Enabled || _time < _nextKillLine || Rng.Next(100) >= Config.KillChance)
+            if (Config == null || !Config.Enabled || InHalfTime() || _time < _nextKillLine || Rng.Next(100) >= Config.KillChance)
                 return;
 
             var killerBot = killer != null && killer.IsBot && killer != target;
@@ -120,6 +141,19 @@ namespace Netsphere.Game.CustomModes.Bots
         private Player[] Bots()
         {
             return _room.Players.Values.Where(p => p.IsBot).ToArray();
+        }
+
+        private bool InHalfTime()
+        {
+            var state = _room.GameRuleManager.GameRule?.StateMachine;
+            return state != null && (state.IsInState(GameRuleState.EnteringHalfTime) || state.IsInState(GameRuleState.HalfTime));
+        }
+
+        private void ScheduleHalfTimeLine()
+        {
+            var min = Math.Max(1, Config?.HalfTimeIntervalMin ?? 15);
+            var max = Math.Max(min, Config?.HalfTimeIntervalMax ?? 30);
+            _nextHalfTimeLine = _time + TimeSpan.FromSeconds(min + Rng.NextDouble() * (max - min));
         }
 
         private void ScheduleLobbyLine()
