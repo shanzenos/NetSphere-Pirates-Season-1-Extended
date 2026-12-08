@@ -384,7 +384,7 @@ namespace Netsphere
                 if (_players.Count > 0)
                 {
                     if (Master == plr)
-                        ChangeMaster(next);
+                        ChangeMaster(GetNextMaster() ?? next);
 
                     if (Host == plr)
                         ChangeHost(next);
@@ -546,6 +546,17 @@ namespace Netsphere
                 return null;
 
             return candidates.Aggregate((lowestPlayer, player) => (lowestPlayer == null || player.Session.UnreliablePing < lowestPlayer.Session.UnreliablePing ? player : lowestPlayer));
+        }
+
+        // The master's game runs the bots, so a player who is in the match takes over first
+        private Player GetNextMaster()
+        {
+            var playing = _players.Values.Where(plr => !plr.IsBot && plr.RoomInfo.Mode == PlayerGameMode.Normal &&
+                                                       plr.RoomInfo.State != PlayerState.Lobby).ToArray();
+            if (playing.Length == 0)
+                return null;
+
+            return playing.Aggregate((lowest, plr) => plr.Session.UnreliablePing < lowest.Session.UnreliablePing ? plr : lowest);
         }
 
         private void TeamManager_TeamChanged(object sender, TeamChangedEventArgs e)

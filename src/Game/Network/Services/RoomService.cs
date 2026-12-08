@@ -612,11 +612,19 @@ namespace Netsphere.Network.Services
             return bot != null && bot.IsBot ? bot : null;
         }
 
+        // Anything that happens to a bot only counts when the room master's client reports it, it runs the bots for everyone
+        private static bool BotReportElsewhere(Player plr, Player target)
+        {
+            return target.IsBot && plr != plr.Room?.Master;
+        }
+
         [MessageHandler(typeof(CScoreKillReqMessage))]
         public void CScoreKillReq(GameSession session, CScoreKillReqMessage message)
         {
             var plr = session.Player;
             var target = BotTarget(plr, message.Score.Target) ?? plr;
+            if (BotReportElsewhere(plr, target))
+                return;
             target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
@@ -624,7 +632,7 @@ namespace Netsphere.Network.Services
             if (killer == null)
                 return;
 
-            if (killer != plr && message.Score.Target.AccountId != plr.Account.Id && !(target.IsBot && killer.IsBot))
+            if (killer != plr && message.Score.Target.AccountId != plr.Account.Id && !target.IsBot)
                 return;
 
             killer.RoomInfo.PeerId = message.Score.Killer;
@@ -652,6 +660,8 @@ namespace Netsphere.Network.Services
         {
             var plr = session.Player;
             var target = BotTarget(plr, message.Score.Target) ?? plr;
+            if (BotReportElsewhere(plr, target))
+                return;
             target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
@@ -677,6 +687,8 @@ namespace Netsphere.Network.Services
         {
             var plr = session.Player;
             var target = BotTarget(plr, message.Score.Target) ?? plr;
+            if (BotReportElsewhere(plr, target))
+                return;
             target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
@@ -694,6 +706,8 @@ namespace Netsphere.Network.Services
         {
             var plr = session.Player;
             var target = BotTarget(plr, message.Score.Target) ?? plr;
+            if (BotReportElsewhere(plr, target))
+                return;
             target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
@@ -716,6 +730,8 @@ namespace Netsphere.Network.Services
         {
             var plr = session.Player;
             var target = BotTarget(plr, message.Score.Target) ?? plr;
+            if (BotReportElsewhere(plr, target))
+                return;
             target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
@@ -733,6 +749,8 @@ namespace Netsphere.Network.Services
         {
             var plr = session.Player;
             var target = BotTarget(plr, message.Score.Target) ?? plr;
+            if (BotReportElsewhere(plr, target))
+                return;
             target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
@@ -755,6 +773,8 @@ namespace Netsphere.Network.Services
         {
             var plr = session.Player;
             var target = BotTarget(plr, message.Score.Target) ?? plr;
+            if (BotReportElsewhere(plr, target))
+                return;
             target.RoomInfo.PeerId = message.Score.Target;
 
             var room = plr.Room;
@@ -785,6 +805,8 @@ namespace Netsphere.Network.Services
         {
             var plr = session.Player;
             var target = BotTarget(plr, message.Id) ?? plr;
+            if (BotReportElsewhere(plr, target))
+                return;
             target.RoomInfo.PeerId = message.Id;
 
             //Only count kills on actual players, not sentry weapons (Unk: 1=Player, 2=Sentry, 3=Sentiforce)
