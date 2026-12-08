@@ -33,6 +33,11 @@ namespace Netsphere.Network.Services
             session.SendAsync(new SChangeMasterAckMessage(plr.Room.Master.Account.Id));
             session.SendAsync(new SChangeRefeReeAckMessage(plr.Room.Host.Account.Id));
 
+            // Real players announce themselves to a newcomer peer to peer, bots have no client so the server does
+            foreach (var bot in plr.Room.Players.Values.Where(p => p.IsBot))
+                session.SendAsync(new SEnterPlayerAckMessage(bot.Account.Id, bot.Account.Nickname,
+                    (byte)bot.RoomInfo.Team.Team, bot.RoomInfo.Mode, (int)bot.TotalExperience));
+
             if (plr.Room.Creator == plr && Netsphere.Game.CustomModes.Bots.BotConfig.Instance.AppliesTo(plr.Room.Options))
                 plr.Room.AddBots();
 
