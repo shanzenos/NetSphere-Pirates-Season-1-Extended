@@ -36,7 +36,7 @@ namespace Netsphere.Game.CustomModes.Bots
                 ["DoubleSword"] = Twin, ["AssassinClaw"] = Vital, ["SpyDagger"] = Spy
             };
 
-        public static byte Resolve(uint item, ItemInfoWeapon info)
+        public static byte Resolve(uint item, byte type)
         {
             if (item == 0)
                 return Unknown;
@@ -53,7 +53,7 @@ namespace Netsphere.Game.CustomModes.Bots
             if (s_scripts.Value.TryGetValue(item, out var scripted))
                 return scripted;
 
-            switch (info?.Type ?? 0xFF)
+            switch (type)
             {
                 case 0: return Plasma;
                 case 1: return Counter;

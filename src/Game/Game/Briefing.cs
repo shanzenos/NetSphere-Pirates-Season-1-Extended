@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Netsphere.Game.CustomModes.Bots;
@@ -110,11 +110,11 @@ namespace Netsphere.Game
                     infos[i] = i < weapons.Length && weapons[i] != 0
                         ? items.GetValueOrDefault(weapons[i]) as ItemInfoWeapon
                         : null;
-                    w.Write(infos[i]?.Type ?? (byte)0xFF);
+                    w.Write(BotWeapons.TypeOf(weapons[i], infos[i]));
                 }
                 w.Write((byte)0);
                 for (var i = 0; i < 3; ++i)
-                    w.Write(BotMeleeStyle.Resolve(i < weapons.Length ? weapons[i] : 0u, infos[i]));
+                    w.Write(BotMeleeStyle.Resolve(i < weapons.Length ? weapons[i] : 0u, BotWeapons.TypeOf(i < weapons.Length ? weapons[i] : 0u, infos[i])));
                 w.Write((byte)0);
             }
             w.Write(BotLoadoutMagic);
