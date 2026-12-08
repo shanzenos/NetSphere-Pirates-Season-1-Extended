@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Netsphere.Game.CustomModes.Bots;
 using Netsphere.Game.GameRules;
 using Netsphere.Game.Systems;
 using Netsphere.Network;
@@ -71,7 +72,7 @@ namespace Netsphere.Game
             }
         }
 
-        private const uint BotLoadoutMagic = 0x314C4253; //SBL1
+        private const uint BotLoadoutMagic = 0x324C4253; //SBL2
 
         public byte[] ToArray(bool isResult)
         {
@@ -84,7 +85,7 @@ namespace Netsphere.Game
         }
 
         // Bot loadouts go last so the bot plugin can read them from the end of the packet in any mode
-        // Each weapon's type is sent along so the client knows how to use it
+        // Each weapon's type and melee style are sent along so the client knows how to use it
         private void WriteBotLoadouts(BinaryWriter w)
         {
             var bots = GameRule.Room.TeamManager.Players
@@ -103,13 +104,17 @@ namespace Netsphere.Game
                 for (var i = 0; i < 3; ++i)
                     w.Write(i < weapons.Length ? weapons[i] : 0u);
                 w.Write(bot.Loadout.Skill);
+                var infos = new ItemInfoWeapon[3];
                 for (var i = 0; i < 3; ++i)
                 {
-                    var info = i < weapons.Length && weapons[i] != 0
+                    infos[i] = i < weapons.Length && weapons[i] != 0
                         ? items.GetValueOrDefault(weapons[i]) as ItemInfoWeapon
                         : null;
-                    w.Write(info?.Type ?? (byte)0xFF);
+                    w.Write(infos[i]?.Type ?? (byte)0xFF);
                 }
+                w.Write((byte)0);
+                for (var i = 0; i < 3; ++i)
+                    w.Write(BotMeleeStyle.Resolve(i < weapons.Length ? weapons[i] : 0u, infos[i]));
                 w.Write((byte)0);
             }
             w.Write(BotLoadoutMagic);

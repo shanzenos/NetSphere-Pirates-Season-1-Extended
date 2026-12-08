@@ -143,6 +143,7 @@
     <Compile Include="Game\GameRules\BattleRoyalGameRule.cs" />
     <Compile Include="Game\CustomModes\Bots\BotChat.cs" />
     <Compile Include="Game\CustomModes\Bots\BotConfig.cs" />
+    <Compile Include="Game\CustomModes\Bots\BotMeleeStyle.cs" />
     <Compile Include="Game\CustomModes\CustomGameMode.cs" />
     <Compile Include="Game\CustomModes\CustomModeConfig.cs" />
     <Compile Include="Game\CustomModes\GunGame\GunGameGameRule.cs" />
