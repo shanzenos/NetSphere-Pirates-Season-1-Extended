@@ -158,8 +158,8 @@ namespace Netsphere.Game.CustomModes.Bots
 
         private void ScheduleLobbyLine()
         {
-            var min = Math.Max(1, Config?.LobbyIntervalMin ?? 120);
-            var max = Math.Max(min, Config?.LobbyIntervalMax ?? 300);
+            var min = Math.Max(1, Config?.LobbyIntervalMin ?? 45);
+            var max = Math.Max(min, Config?.LobbyIntervalMax ?? 120);
             _nextLobbyLine = _time + TimeSpan.FromSeconds(min + Rng.NextDouble() * (max - min));
         }
 

@@ -154,10 +154,10 @@ namespace Netsphere.Game.CustomModes.Bots
 
         // Seconds between random lines while the room waits in the lobby
         [JsonProperty("lobby_interval_min")]
-        public int LobbyIntervalMin { get; set; } = 90;
+        public int LobbyIntervalMin { get; set; } = 45;
 
         [JsonProperty("lobby_interval_max")]
-        public int LobbyIntervalMax { get; set; } = 220;
+        public int LobbyIntervalMax { get; set; } = 120;
 
         // Seconds between random lines during a match
         [JsonProperty("match_interval_min")]
