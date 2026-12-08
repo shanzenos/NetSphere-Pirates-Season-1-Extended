@@ -4,6 +4,7 @@ using System.Linq;
 using Netsphere.Game.GameRules;
 using Netsphere.Game.Systems;
 using Netsphere.Network;
+using Netsphere.Resource;
 
 // ReSharper disable once CheckNamespace
 namespace Netsphere.Game
@@ -70,13 +71,49 @@ namespace Netsphere.Game
             }
         }
 
+        private const uint BotLoadoutMagic = 0x314C4253; //SBL1
+
         public byte[] ToArray(bool isResult)
         {
             using (var w = new BinaryWriter(new MemoryStream()))
             {
                 WriteData(w, isResult);
+                WriteBotLoadouts(w);
                 return w.ToArray();
             }
+        }
+
+        // Bot loadouts go last so the bot plugin can read them from the end of the packet in any mode
+        // Each weapon's type is sent along so the client knows how to use it
+        private void WriteBotLoadouts(BinaryWriter w)
+        {
+            var bots = GameRule.Room.TeamManager.Players
+                .Where(plr => plr.IsBot && plr.Loadout != null)
+                .ToArray();
+            if (bots.Length == 0)
+                return;
+
+            var items = GameServer.Instance.ResourceCache.GetItems();
+            var start = w.BaseStream.Position;
+            w.Write((uint)bots.Length);
+            foreach (var bot in bots)
+            {
+                var weapons = bot.Loadout.Weapons ?? new uint[0];
+                w.Write(bot.Account.Id);
+                for (var i = 0; i < 3; ++i)
+                    w.Write(i < weapons.Length ? weapons[i] : 0u);
+                w.Write(bot.Loadout.Skill);
+                for (var i = 0; i < 3; ++i)
+                {
+                    var info = i < weapons.Length && weapons[i] != 0
+                        ? items.GetValueOrDefault(weapons[i]) as ItemInfoWeapon
+                        : null;
+                    w.Write(info?.Type ?? (byte)0xFF);
+                }
+                w.Write((byte)0);
+            }
+            w.Write(BotLoadoutMagic);
+            w.Write((uint)(w.BaseStream.Position - start + 4));
         }
     }
 }
