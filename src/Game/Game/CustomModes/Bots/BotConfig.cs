@@ -59,12 +59,39 @@ namespace Netsphere.Game.CustomModes.Bots
         };
 
         // Item ids a random loadout picks from, one list per weapon slot
+        //A melee weapon in another slot is moved to slot 1 when slot 1 has none
+
+        // Missing or disabled melee itemids randomly choose: plasma sword, bat or counter sword
+        // Missing or disabled gun itemids randomly choose: submachine gun, semi-rifle or revolver
         [JsonProperty("weapon_pools")]
         public uint[][] WeaponPools { get; set; } =
         {
-            new uint[] { 2000001, 2000002, 2000003, 2000001, 2000002, 2000003, 2010001, 2010002, 2020001, 2030001, 2040001 },
-            new uint[] { 2010001, 2010002, 2010004, 2020001, 2000002, 2000003 },
+            new uint[] { 2000001, 2000002, 2000003, 2000001, 2000002, 2000003, 2000006, 2000011 },
+            new uint[] { 2010001, 2010002, 2010004, 2020001, 2030001, 2040001, 2010015, 2010018, 2050002, 2050003 },
             new uint[] { 2000005 }
+        };
+
+        //Weapon banlist override
+        // false removes the weapon from the pools and the missing weapon fallback
+        [JsonProperty("allowed_weapons")]
+        public Dictionary<string, bool> AllowedWeapons { get; set; } = new Dictionary<string, bool>
+        {
+            ["plasma_sword"] = true,
+            ["counter_sword"] = true,
+            ["storm_bat"] = true,
+            ["vital_shock"] = true,
+            ["spy_dagger"] = true,
+            ["bloody_spy_dagger"] = true,
+            ["submachine_gun"] = true,
+            ["revolver"] = true,
+            ["semi_rifle"] = true,
+            ["heavy_machine_gun"] = true,
+            ["rail_gun"] = true,
+            ["sentry_gun"] = true,
+            ["homing_rifle"] = true,
+            ["spark_rifle"] = true,
+            ["earth_bomber"] = true,
+            ["lightning_bomber"] = true
         };
 
         // Melee fighting style override for specific item ids, used instead of the weapon's script lookup
@@ -98,7 +125,26 @@ namespace Netsphere.Game.CustomModes.Bots
                     if (preset.Weapons != null && i < preset.Weapons.Length && preset.Weapons[i] != 0)
                         weapons[i] = preset.Weapons[i];
                     else if (WeaponPools[i].Length > 0)
-                        weapons[i] = WeaponPools[i][Rng.Next(WeaponPools[i].Length)];
+                    {
+                        var pool = WeaponPools[i].Where(BotWeapons.Allowed).ToArray();
+                        if (pool.Length == 0)
+                            pool = WeaponPools[i];
+                        weapons[i] = pool[Rng.Next(pool.Length)];
+                    }
+                    weapons[i] = BotWeapons.Resolve(weapons[i], Rng);
+                }
+
+                if (!BotWeapons.IsMelee(weapons[0]))
+                {
+                    for (var i = 1; i < weapons.Length; i++)
+                    {
+                        if (!BotWeapons.IsMelee(weapons[i]))
+                            continue;
+                        var held = weapons[0];
+                        weapons[0] = weapons[i];
+                        weapons[i] = held;
+                        break;
+                    }
                 }
             }
 
