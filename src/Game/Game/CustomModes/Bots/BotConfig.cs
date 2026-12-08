@@ -67,6 +67,11 @@ namespace Netsphere.Game.CustomModes.Bots
             new uint[] { 2000005 }
         };
 
+        // Melee fighting style override for specific item ids, used instead of the weapon's script lookup
+        // Styles: plasma, counter, bat, twin, vital, spy
+        [JsonProperty("melee_overrides")]
+        public Dictionary<uint, string> MeleeOverrides { get; set; } = new Dictionary<uint, string>();
+
         [JsonProperty("chat")]
         public BotChatConfig Chat { get; set; } = new BotChatConfig();
 
