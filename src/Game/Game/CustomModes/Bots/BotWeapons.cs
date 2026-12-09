@@ -28,7 +28,6 @@ namespace Netsphere.Game.CustomModes.Bots
             [2000005] = "vital_shock",
             [2000010] = "twin_blade",
             [2000006] = "spy_dagger",
-            [2000011] = "bloody_spy_dagger",
             [2010001] = "submachine_gun",
             [2010002] = "revolver",
             [2010004] = "semi_rifle",
