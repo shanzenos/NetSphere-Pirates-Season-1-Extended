@@ -72,7 +72,7 @@ namespace Netsphere.Game
             }
         }
 
-        private const uint BotLoadoutMagic = 0x324C4253; //SBL2
+        private const uint BotLoadoutMagic = 0x334C4253; //SBL3
 
         public byte[] ToArray(bool isResult)
         {
@@ -85,7 +85,7 @@ namespace Netsphere.Game
         }
 
         // Bot loadouts go last so the bot plugin can read them from the end of the packet in any mode
-        // Each weapon's type and melee style are sent along so the client knows how to use it
+        // Each weapon's type and melee style are sent along so the client knows how to use it, then the costumes by slot
         private void WriteBotLoadouts(BinaryWriter w)
         {
             var bots = GameRule.Room.TeamManager.Players
@@ -116,6 +116,9 @@ namespace Netsphere.Game
                 for (var i = 0; i < 3; ++i)
                     w.Write(BotMeleeStyle.Resolve(i < weapons.Length ? weapons[i] : 0u, BotWeapons.TypeOf(i < weapons.Length ? weapons[i] : 0u, infos[i])));
                 w.Write((byte)0);
+                var costumes = bot.Loadout.Costumes ?? new uint[0];
+                for (var i = 0; i < 7; ++i)
+                    w.Write(i < costumes.Length ? costumes[i] : 0u);
             }
             w.Write(BotLoadoutMagic);
             w.Write((uint)(w.BaseStream.Position - start + 4));

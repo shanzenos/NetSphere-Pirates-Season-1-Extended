@@ -37,25 +37,58 @@ namespace Netsphere.Game.CustomModes.Bots
 
         // A new bot takes a random preset that is not in the room yet, extra bots reuse one with a number
         // Empty costumes use the client default, empty weapons are picked from the pools below
+        // Costumes: hair, face, shirt, pants, gloves, shoes, accessory (0 for none)
         [JsonProperty("presets")]
         public BotPreset[] Presets { get; set; } =
         {
-            new BotPreset { Nickname = "Bot Alpha" },
-            new BotPreset { Nickname = "Bot Bravo" },
-            new BotPreset { Nickname = "Bot Charlie" },
-            new BotPreset { Nickname = "Bot Delta", Female = true },
-            new BotPreset { Nickname = "Bot Echo", Female = true },
-            new BotPreset { Nickname = "Bot Foxtrot" },
-            new BotPreset { Nickname = "Bot Golf" },
-            new BotPreset { Nickname = "Bot Hotel" },
-            new BotPreset { Nickname = "Bot India", Female = true },
-            new BotPreset { Nickname = "Bot Juliet", Female = true },
-            new BotPreset { Nickname = "Bot Kilo" },
-            new BotPreset { Nickname = "Bot Lima", Female = true },
-            new BotPreset { Nickname = "Bot Mike" },
-            new BotPreset { Nickname = "Bot November", Female = true },
-            new BotPreset { Nickname = "Bot Oscar" },
-            new BotPreset { Nickname = "Bot Sierra", Female = true }
+            // Pirate
+            new BotPreset { Nickname = "Bot Alpha",
+                Costumes = new uint[] { 1000026, 1010022, 1020041, 1030039, 1040038, 1050038, 0 } },
+            // Captain Guard
+            new BotPreset { Nickname = "Bot Bravo",
+                Costumes = new uint[] { 1000022, 1010017, 1020042, 1030040, 1040039, 1050039, 1060053 } },
+            // Western Boy
+            new BotPreset { Nickname = "Bot Charlie",
+                Costumes = new uint[] { 1000013, 1010024, 1020046, 1030044, 1040044, 1050043, 1060058 } },
+            // Battle Maid
+            new BotPreset { Nickname = "Bot Delta", Female = true,
+                Costumes = new uint[] { 1000009, 1010006, 1021003, 1031003, 1041003, 1051003, 1061003 } },
+            // Western Girl
+            new BotPreset { Nickname = "Bot Echo", Female = true,
+                Costumes = new uint[] { 1000034, 1010008, 1020045, 1030043, 1040043, 1050042, 1060059 } },
+            // Adventure
+            new BotPreset { Nickname = "Bot Foxtrot",
+                Costumes = new uint[] { 1000015, 1010016, 1020043, 1030042, 1040042, 1050040, 1060049 } },
+            // Iron Band
+            new BotPreset { Nickname = "Bot Golf",
+                Costumes = new uint[] { 1000014, 1010015, 1020056, 1030054, 1040050, 1050049, 0 } },
+            // Guardian
+            new BotPreset { Nickname = "Bot Hotel",
+                Costumes = new uint[] { 1000035, 1010019, 1020059, 1030057, 1040053, 1050055, 1060064 } },
+            // Cytonik
+            new BotPreset { Nickname = "Bot India", Female = true,
+                Costumes = new uint[] { 1000021, 1010001, 1021002, 1031002, 1041002, 1051002, 0 } },
+            // Iron Fist
+            new BotPreset { Nickname = "Bot Juliet", Female = true,
+                Costumes = new uint[] { 1000025, 1010005, 1020055, 1030053, 1040049, 1050048, 0 } },
+            // Retro Boy
+            new BotPreset { Nickname = "Bot Kilo",
+                Costumes = new uint[] { 1000019, 1010018, 1020039, 1030036, 1040035, 1050035, 1060031 } },
+            // Warrior
+            new BotPreset { Nickname = "Bot Lima", Female = true,
+                Costumes = new uint[] { 1000028, 1010023, 1020058, 1030056, 1040052, 1050051, 0 } },
+            // Champ
+            new BotPreset { Nickname = "Bot Mike",
+                Costumes = new uint[] { 1000012, 1010004, 1020037, 1030034, 1040032, 1050032, 1060024 } },
+            // Tender Guard
+            new BotPreset { Nickname = "Bot November", Female = true,
+                Costumes = new uint[] { 1000024, 1010010, 1020044, 1030041, 1040041, 1050041, 0 } },
+            // Phoenix
+            new BotPreset { Nickname = "Bot Oscar",
+                Costumes = new uint[] { 1000023, 1010003, 1021001, 1031001, 1041001, 1051001, 0 } },
+            // Retro Girl
+            new BotPreset { Nickname = "Bot Sierra", Female = true,
+                Costumes = new uint[] { 1000007, 1010009, 1020018, 1030017, 1040017, 1050017, 1060018 } }
         };
 
         // Item ids a random loadout picks from, one list per weapon slot
@@ -66,7 +99,7 @@ namespace Netsphere.Game.CustomModes.Bots
         [JsonProperty("weapon_pools")]
         public uint[][] WeaponPools { get; set; } =
         {
-            new uint[] { 2000001, 2000002, 2000003, 2000001, 2000002, 2000003, 2000006, 2000011, 2000010, 2000010 },
+            new uint[] { 2000001, 2000002, 2000003, 2000001, 2000002, 2000003, 2000006, 2000010, 2000010 },
             new uint[] { 2010001, 2010002, 2010004, 2020001, 2030001, 2010015, 2010018, 2050002, 2050003, 2050001,
                          2010001, 2010002, 2010004, 2020001, 2030001, 2010015, 2010018, 2050002, 2050003, 2050001,
                          2040001, 2040002, 2040003, 2060002 },
@@ -84,7 +117,6 @@ namespace Netsphere.Game.CustomModes.Bots
             ["vital_shock"] = true,
             ["twin_blade"] = true,
             ["spy_dagger"] = true,
-            ["bloody_spy_dagger"] = true,
             ["submachine_gun"] = true,
             ["revolver"] = true,
             ["semi_rifle"] = true,
@@ -102,9 +134,13 @@ namespace Netsphere.Game.CustomModes.Bots
         };
 
         // Melee fighting style override for specific item ids, used instead of the weapon's script lookup
-        // Styles: plasma, counter, bat, twin, vital, spy
-        [JsonProperty("melee_overrides")]
-        public Dictionary<uint, string> MeleeOverrides { get; set; } = new Dictionary<uint, string>();
+        // Format: "item id": "style", styles: plasma, counter, bat, twin, vital, spy
+        // The default entry makes the spy dagger fight with the spy style
+        [JsonProperty("melee_overrides", ObjectCreationHandling = ObjectCreationHandling.Replace)]
+        public Dictionary<uint, string> MeleeOverrides { get; set; } = new Dictionary<uint, string>
+        {
+            [2000006] = "spy"
+        };
 
         [JsonProperty("chat")]
         public BotChatConfig Chat { get; set; } = new BotChatConfig();
