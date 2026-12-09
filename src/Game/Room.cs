@@ -295,6 +295,11 @@ namespace Netsphere
             RoomManager.Channel.BroadcastRoom(this, new SChangeGameRoomAckMessage(this.Map<Room, RoomDto>()));
             if (inMatch)
                 BroadcastBriefing();
+            else
+            {
+                foreach (var bot in added)
+                    Broadcast(new SReadyRoundAckMessage(bot.Account.Id, true));
+            }
         }
 
         // Bots join a running match during a half or a free for all match, round based chaser waits for the room
