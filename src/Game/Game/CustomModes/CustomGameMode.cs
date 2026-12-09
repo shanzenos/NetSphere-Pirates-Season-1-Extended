@@ -128,6 +128,16 @@ namespace Netsphere.Game.CustomModes
                 Logger.Error(ex, "Failed to load plugin_list.json");
             }
 
+            //Create default bots.json
+            try
+            {
+                _ = Bots.BotConfig.Instance;
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Failed to load bots.json");
+            }
+
             return modes;
         }
     }
