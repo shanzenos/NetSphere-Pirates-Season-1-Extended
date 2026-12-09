@@ -391,6 +391,7 @@ namespace Netsphere.Game.GameRules
                     }
 
                     Room.Broadcast(new SChangeStateAckMessage(GameState.Waiting));
+                    Room.ReadyBots();
                     Room.BroadcastBriefing();
                     break;
             }

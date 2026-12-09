@@ -159,12 +159,23 @@ namespace Netsphere
                     GameRuleManager.GameRule = RoomManager.GameRuleFactory.Get(Options.MatchKey.GameRule, this);
                     Broadcast(new SChangeRuleAckMessage(Options.Map<RoomCreationOptions, ChangeRuleDto>()));
                     IsChangingRules = false;
+                    ReadyBots();
                     BroadcastBriefing();
                 }
             }
 
             _botChat.Update(delta);
             GameRuleManager.Update(delta);
+        }
+
+        // Bots waiting in the room are always ready, a match ending or the rules changing clears it
+        public void ReadyBots()
+        {
+            foreach (var bot in _players.Values.Where(p => p.IsBot && !p.RoomInfo.IsReady))
+            {
+                bot.RoomInfo.IsReady = true;
+                Broadcast(new SReadyRoundAckMessage(bot.Account.Id, true));
+            }
         }
 
         public void Join(Player plr)
