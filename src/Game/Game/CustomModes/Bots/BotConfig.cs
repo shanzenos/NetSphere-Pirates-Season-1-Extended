@@ -33,7 +33,7 @@ namespace Netsphere.Game.CustomModes.Bots
         [JsonProperty("rules")]
         public GameRule[] Rules { get; set; } =
         {
-            GameRule.Deathmatch, GameRule.BattleRoyal, GameRule.Chaser, GameRule.Touchdown
+            GameRule.Deathmatch, GameRule.BattleRoyal, GameRule.Chaser, GameRule.Touchdown, GameRule.Captain
         };
 
         // A new bot takes a random preset that is not in the room yet, extra bots reuse one with a number
