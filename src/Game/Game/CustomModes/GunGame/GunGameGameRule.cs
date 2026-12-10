@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Netsphere.Game.CustomModes.Bots;
 using Netsphere.Game.GameRules;
 using Newtonsoft.Json;
 
@@ -234,6 +235,24 @@ namespace Netsphere.Game.CustomModes.GunGame
             w.Write(config.DemotionWeaponFor(itemLimit));
             w.Write((uint)config.DemotionAttackAttributeFor(itemLimit));
             w.Write(config.Skill);
+        }
+
+        // Bots play with their tier weapon, the demotion weapon and the mode's skill, their own loadout stays untouched
+        protected override BotLoadout BotKit(Player bot)
+        {
+            var config = GunGameConfig.Instance;
+            var itemLimit = GameRule.Room.Options.ItemLimit;
+            var tiers = config.TiersFor(itemLimit);
+            var tier = (int)((bot.RoomInfo.Stats as GunGamePlayerRecord)?.Tier ?? 0);
+            if (tier >= tiers.Length)
+                tier = tiers.Length - 1;
+
+            return new BotLoadout
+            {
+                Costumes = bot.Loadout.Costumes,
+                Weapons = new[] { tiers[tier], config.DemotionWeaponFor(itemLimit), 0u },
+                Skill = config.Skill
+            };
         }
     }
 

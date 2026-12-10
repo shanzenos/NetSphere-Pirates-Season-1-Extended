@@ -84,6 +84,12 @@ namespace Netsphere.Game
             }
         }
 
+        // The loadout a bot plays with in this mode
+        protected virtual BotLoadout BotKit(Player bot)
+        {
+            return bot.Loadout;
+        }
+
         // Bot loadouts go last so the bot plugin can read them from the end of the packet in any mode
         // Each weapon's type and melee style are sent along so the client knows how to use it, then the costumes by slot
         private void WriteBotLoadouts(BinaryWriter w)
@@ -99,11 +105,12 @@ namespace Netsphere.Game
             w.Write((uint)bots.Length);
             foreach (var bot in bots)
             {
-                var weapons = bot.Loadout.Weapons ?? new uint[0];
+                var kit = BotKit(bot) ?? bot.Loadout;
+                var weapons = kit.Weapons ?? new uint[0];
                 w.Write(bot.Account.Id);
                 for (var i = 0; i < 3; ++i)
                     w.Write(i < weapons.Length ? weapons[i] : 0u);
-                w.Write(bot.Loadout.Skill);
+                w.Write(kit.Skill);
                 var infos = new ItemInfoWeapon[3];
                 for (var i = 0; i < 3; ++i)
                 {

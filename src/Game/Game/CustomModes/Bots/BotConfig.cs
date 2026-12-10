@@ -26,6 +26,7 @@ namespace Netsphere.Game.CustomModes.Bots
         public bool Enabled { get; set; } = true;
 
         // Rooms with this text in their name get bots, an empty value gives every room of the rules below bots
+        // Custom modes follow the rule they run as
         [JsonProperty("room_tag")]
         public string RoomTag { get; set; } = "[bots]";
 
@@ -147,11 +148,21 @@ namespace Netsphere.Game.CustomModes.Bots
 
         public bool AppliesTo(RoomCreationOptions options)
         {
-            if (!Enabled || !Rules.Contains(options.MatchKey.GameRule))
+            if (!Enabled || !AllowsRule(options.MatchKey.GameRule))
                 return false;
 
             return string.IsNullOrEmpty(RoomTag) ||
                    (options.Name ?? "").IndexOf(RoomTag, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        // Custom modes get bots when they or the rule they run as are listed
+        private bool AllowsRule(GameRule rule)
+        {
+            if (Rules.Contains(rule))
+                return true;
+
+            var mode = CustomGameModes.Get(rule);
+            return mode != null && Rules.Contains(mode.BaseRule);
         }
 
         public Player CreateBot(ICollection<string> usedNames)
