@@ -44,25 +44,25 @@ namespace Netsphere.Game.CustomModes.Bots
         {
             // Pirate
             new BotPreset { Nickname = "(bot) Jack",
-                Costumes = new uint[] { 1000026, 1010022, 1020041, 1030039, 1040038, 1050038, 0 } },
-            // Captain Guard
+                Costumes = new uint[] { 1000012, 1010018, 1020041, 1030039, 1040038, 1050038, 0 } },
+            // Sprite / Hiphop
             new BotPreset { Nickname = "(bot) Tidus",
-                Costumes = new uint[] { 1000022, 1010017, 1020042, 1030040, 1040039, 1050039, 1060053 } },
+                Costumes = new uint[] { 1000026, 1010003, 1020029, 1030024, 1040002, 1050026, 0 } },
             // Western Boy
             new BotPreset { Nickname = "(bot) Blitz",
                 Costumes = new uint[] { 1000013, 1010024, 1020046, 1030044, 1040044, 1050043, 1060058 } },
             // Floral
             new BotPreset { Nickname = "(bot) Vatista", Female = true,
-                Costumes = new uint[] { 1000009, 1010006, 1020004, 1030004, 1040010, 1050009, 0 } },
-            // Western Girl
+                Costumes = new uint[] { 1000009, 1010005, 1020004, 1030004, 1040010, 1050009, 0 } },
+            // Match Bikini
             new BotPreset { Nickname = "(bot) Echo", Female = true,
-                Costumes = new uint[] { 1000034, 1010008, 1020045, 1030043, 1040043, 1050042, 1060059 } },
-            // Adventure
+                Costumes = new uint[] { 1000005, 1010008, 1020013, 1030013, 1040012, 1050012, 0 } },
+            // Baseball
             new BotPreset { Nickname = "(bot) Fox",
-                Costumes = new uint[] { 1000015, 1010016, 1020043, 1030042, 1040042, 1050040, 1060049 } },
+                Costumes = new uint[] { 1000001, 1010003, 1020028, 1030032, 1040031, 1050027, 1060027 } },
             // Pocket
             new BotPreset { Nickname = "(bot) Athena", Female = true,
-                Costumes = new uint[] { 1000005, 1010035, 1020010, 1030010, 1040005, 1050004, 0 } },
+                Costumes = new uint[] { 1000005, 1010034, 1020010, 1030010, 1040005, 1050004, 0 } },
             // Modern M
             new BotPreset { Nickname = "(bot) Brandon",
                 Costumes = new uint[] { 1000035, 1010019, 1020027, 1030022, 1040027, 1050025, 0 } },
@@ -74,10 +74,10 @@ namespace Netsphere.Game.CustomModes.Bots
                 Costumes = new uint[] { 1000025, 1010005, 1020055, 1030053, 1040049, 1050048, 0 } },
             // Activity
             new BotPreset { Nickname = "(bot) Ace",
-                Costumes = new uint[] { 1000019, 1010018, 1020032, 1030027, 1040021, 1050023, 0 } },
-            // Warrior
+                Costumes = new uint[] { 1000023, 1010003, 1020032, 1030027, 1040021, 1050023, 0 } },
+            // Master / Hockey pants
             new BotPreset { Nickname = "(bot) Lina", Female = true,
-                Costumes = new uint[] { 1000028, 1010023, 1020058, 1030056, 1040052, 1050051, 0 } },
+                Costumes = new uint[] { 1000006, 1010005, 1020017, 1030007, 1040037, 1050006, 0 } },
             // Champ
             new BotPreset { Nickname = "(bot) Archon",
                 Costumes = new uint[] { 1000012, 1010004, 1020037, 1030034, 1040032, 1050032, 1060024 } },
@@ -86,7 +86,7 @@ namespace Netsphere.Game.CustomModes.Bots
                 Costumes = new uint[] { 1000024, 1010010, 1020011, 1030011, 1040006, 1050003, 0 } },
             // Frock Shape
             new BotPreset { Nickname = "(bot) Odin",
-                Costumes = new uint[] { 1000023, 1010003, 1020030, 1030025, 1040022, 1050021, 0 } },
+                Costumes = new uint[] { 1000031, 1010003, 1020030, 1030025, 1040022, 1050021, 0 } },
             // Retro Girl
             new BotPreset { Nickname = "(bot) Sierra", Female = true,
                 Costumes = new uint[] { 1000007, 1010009, 1020018, 1030017, 1040017, 1050017, 1060018 } }
