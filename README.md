@@ -3,7 +3,7 @@ Based on WTFBlub's original version of his season 1 Patch 26 Server Emulator: ht
 
 This is an extended, bug fixed &amp; improved upon version of Wtfblub's Netsphere Pirates S4 League season 1 server emulator I've been working on.
 
-Special thanks for VV, JuanCMC, Santana5322 & Wizzardo for helping contribute to the codebase.
+Special thanks for VV, JuanCMC, Santana5322, Berkan & Wizzardo for helping contribute to the codebase.
 
 Here's a quick overview of what's working, for a more detailed breakdown please refer to the issues tab.
 * Deathmatch, TouchDown, BattleRoyale, Captain, Arcade & Chaser game modes are all working
