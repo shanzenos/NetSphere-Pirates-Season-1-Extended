@@ -43,13 +43,13 @@ namespace Netsphere.API
 
         public override void ChannelActive(IChannelHandlerContext context)
         {
+            context.Channel.GetAttribute(ChannelAttributes.State).Set(new ChannelState());
             lock (_mutex)
             {
                 _channels.Add(context.Channel);
                 if (_channels.Count == 1)
                     _worker.Start();
             }
-            context.Channel.GetAttribute(ChannelAttributes.State).Set(new ChannelState());
             base.ChannelActive(context);
         }
 
