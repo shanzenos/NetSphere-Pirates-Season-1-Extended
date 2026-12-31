@@ -1,4 +1,4 @@
--- Solo SQLite (opcional): ejecutar despues de game_default.sql. No ejecutar en MySQL.
+-- SQLite only (optional): execute after auth_default.sql. Do not execute on MySQL.
 
 CREATE INDEX IF NOT EXISTS `idx_combi_CombiPlayerId` ON `combi` (`CombiPlayerId`);
 CREATE INDEX IF NOT EXISTS `idx_combi_PlayerId` ON `combi` (`PlayerId`);
