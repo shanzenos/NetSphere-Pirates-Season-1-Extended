@@ -69,7 +69,10 @@ namespace Netsphere
             Logger.Info("Starting server...");
 
             var listenerThreads = new MultithreadEventLoopGroup(Config.Instance.ListenerThreads);
-            var workerThreads = new MultithreadEventLoopGroup(Config.Instance.WorkerThreads);
+            var workerCount = Config.Instance.WorkerThreads > 0
+                ? Config.Instance.WorkerThreads
+                : Environment.ProcessorCount * 2;
+            var workerThreads = new MultithreadEventLoopGroup(workerCount);
             ChatServer.Instance.Listen(Config.Instance.ChatListener, listenerEventLoopGroup: listenerThreads, workerEventLoopGroup: workerThreads);
             RelayServer.Instance.Listen(Config.Instance.RelayListener, IPAddress.Parse(Config.Instance.IP), Config.Instance.RelayUdpPorts, listenerThreads, workerThreads);
             GameServer.Instance.Listen(Config.Instance.Listener, listenerEventLoopGroup: listenerThreads, workerEventLoopGroup: workerThreads);
