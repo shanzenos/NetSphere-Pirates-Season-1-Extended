@@ -1,0 +1,37 @@
+-- Solo SQLite (opcional): ejecutar despues de game_default.sql. No ejecutar en MySQL.
+
+CREATE INDEX IF NOT EXISTS `idx_combi_CombiPlayerId` ON `combi` (`CombiPlayerId`);
+CREATE INDEX IF NOT EXISTS `idx_combi_PlayerId` ON `combi` (`PlayerId`);
+CREATE INDEX IF NOT EXISTS `idx_license_rewards_ShopItemInfoId` ON `license_rewards` (`ShopItemInfoId`);
+CREATE INDEX IF NOT EXISTS `idx_license_rewards_ShopPriceId` ON `license_rewards` (`ShopPriceId`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_AccessoryId` ON `player_characters` (`AccessoryId`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_FaceId` ON `player_characters` (`FaceId`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_GlovesId` ON `player_characters` (`GlovesId`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_HairId` ON `player_characters` (`HairId`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_PantsId` ON `player_characters` (`PantsId`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_PlayerId` ON `player_characters` (`PlayerId`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_ShirtId` ON `player_characters` (`ShirtId`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_ShoesId` ON `player_characters` (`ShoesId`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_SkillId` ON `player_characters` (`SkillId`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_Weapon1Id` ON `player_characters` (`Weapon1Id`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_Weapon2Id` ON `player_characters` (`Weapon2Id`);
+CREATE INDEX IF NOT EXISTS `idx_player_characters_Weapon3Id` ON `player_characters` (`Weapon3Id`);
+CREATE INDEX IF NOT EXISTS `idx_player_deny_DenyPlayerId` ON `player_deny` (`DenyPlayerId`);
+CREATE INDEX IF NOT EXISTS `idx_player_deny_PlayerId` ON `player_deny` (`PlayerId`);
+CREATE INDEX IF NOT EXISTS `idx_player_friends_FriendId` ON `player_friends` (`FriendId`);
+CREATE INDEX IF NOT EXISTS `idx_player_friends_PlayerId` ON `player_friends` (`PlayerId`);
+CREATE INDEX IF NOT EXISTS `idx_player_items_PlayerId` ON `player_items` (`PlayerId`);
+CREATE INDEX IF NOT EXISTS `idx_player_items_ShopItemInfoId` ON `player_items` (`ShopItemInfoId`);
+CREATE INDEX IF NOT EXISTS `idx_player_items_ShopPriceId` ON `player_items` (`ShopPriceId`);
+CREATE INDEX IF NOT EXISTS `idx_player_licenses_PlayerId` ON `player_licenses` (`PlayerId`);
+CREATE INDEX IF NOT EXISTS `idx_player_mails_PlayerId` ON `player_mails` (`PlayerId`);
+CREATE INDEX IF NOT EXISTS `idx_player_mails_SenderPlayerId` ON `player_mails` (`SenderPlayerId`);
+CREATE INDEX IF NOT EXISTS `idx_player_settings_PlayerId` ON `player_settings` (`PlayerId`);
+CREATE INDEX IF NOT EXISTS `idx_shop_effects_EffectGroupId` ON `shop_effects` (`EffectGroupId`);
+CREATE INDEX IF NOT EXISTS `idx_shop_iteminfos_EffectGroupId` ON `shop_iteminfos` (`EffectGroupId`);
+CREATE INDEX IF NOT EXISTS `idx_shop_iteminfos_PriceGroupId` ON `shop_iteminfos` (`PriceGroupId`);
+CREATE INDEX IF NOT EXISTS `idx_shop_iteminfos_ShopItemId` ON `shop_iteminfos` (`ShopItemId`);
+CREATE INDEX IF NOT EXISTS `idx_shop_prices_PriceGroupId` ON `shop_prices` (`PriceGroupId`);
+CREATE INDEX IF NOT EXISTS `idx_start_items_ShopEffectId` ON `start_items` (`ShopEffectId`);
+CREATE INDEX IF NOT EXISTS `idx_start_items_ShopItemInfoId` ON `start_items` (`ShopItemInfoId`);
+CREATE INDEX IF NOT EXISTS `idx_start_items_ShopPriceId` ON `start_items` (`ShopPriceId`);
