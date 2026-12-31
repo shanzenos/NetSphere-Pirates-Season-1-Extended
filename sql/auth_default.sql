@@ -17,59 +17,65 @@
 -- Dumping structure for table s4_dump_auth.accounts
 DROP TABLE IF EXISTS `accounts`;
 CREATE TABLE IF NOT EXISTS `accounts` (
-  `Id` int(11) NOT NULL AUTO_INCREMENT,
-  `Username` varchar(40) CHARACTER SET utf8 NOT NULL,
-  `Nickname` varchar(40) CHARACTER SET utf8 DEFAULT NULL,
-  `Password` varchar(40) CHARACTER SET utf8 DEFAULT NULL,
-  `Salt` varchar(40) CHARACTER SET utf8 DEFAULT NULL,
-  `SecurityLevel` tinyint(3) unsigned NOT NULL DEFAULT '0',
+  `Id` INTEGER NOT NULL /*!40101 AUTO_INCREMENT */,
+  `Username` varchar(40) /*!40101 CHARACTER SET utf8 */ NOT NULL,
+  `Nickname` varchar(40) /*!40101 CHARACTER SET utf8 */ DEFAULT NULL,
+  `Password` varchar(40) /*!40101 CHARACTER SET utf8 */ DEFAULT NULL,
+  `Salt` varchar(40) /*!40101 CHARACTER SET utf8 */ DEFAULT NULL,
+  `SecurityLevel` tinyint(3) /*!40101 unsigned */ NOT NULL DEFAULT '0',
   PRIMARY KEY (`Id`),
-  UNIQUE KEY `Username` (`Username`),
-  UNIQUE KEY `Nickname` (`Nickname`)
-) ENGINE=InnoDB AUTO_INCREMENT=5970 DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
+  UNIQUE (`Username`),
+  UNIQUE (`Nickname`)
+) /*!40101 ENGINE=InnoDB AUTO_INCREMENT=5970 DEFAULT CHARSET=utf8 COLLATE=utf8_bin */;
 
 -- Dumping data for table s4_dump_auth.accounts: ~186 rows (approximately)
 
 -- Dumping structure for table s4_dump_auth.bans
 DROP TABLE IF EXISTS `bans`;
 CREATE TABLE IF NOT EXISTS `bans` (
-  `Id` int(11) NOT NULL AUTO_INCREMENT,
+  `Id` INTEGER NOT NULL /*!40101 AUTO_INCREMENT */,
   `AccountId` int(11) NOT NULL,
   `Date` bigint(20) NOT NULL DEFAULT '0',
   `Duration` bigint(20) DEFAULT NULL,
-  `Reason` varchar(255) CHARACTER SET utf8 DEFAULT NULL,
+  `Reason` varchar(255) /*!40101 CHARACTER SET utf8 */ DEFAULT NULL,
   PRIMARY KEY (`Id`),
+  /*!40101
   KEY `AccountId` (`AccountId`) USING BTREE,
+  */
   CONSTRAINT `bans_ibfk_1` FOREIGN KEY (`AccountId`) REFERENCES `accounts` (`Id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
+) /*!40101 ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_bin */;
 
 -- Dumping data for table s4_dump_auth.bans: ~0 rows (approximately)
 
 -- Dumping structure for table s4_dump_auth.login_history
 DROP TABLE IF EXISTS `login_history`;
 CREATE TABLE IF NOT EXISTS `login_history` (
-  `Id` int(11) NOT NULL AUTO_INCREMENT,
+  `Id` INTEGER NOT NULL /*!40101 AUTO_INCREMENT */,
   `AccountId` int(11) NOT NULL,
   `Date` bigint(20) NOT NULL DEFAULT '0',
-  `IP` varchar(15) COLLATE utf8_bin DEFAULT NULL,
+  `IP` varchar(15) /*!40101 COLLATE utf8_bin */ DEFAULT NULL,
   PRIMARY KEY (`Id`),
+  /*!40101
   KEY `AccountId` (`AccountId`) USING BTREE,
+  */
   CONSTRAINT `login_history_ibfk_1` FOREIGN KEY (`AccountId`) REFERENCES `accounts` (`Id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=43167 DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
+) /*!40101 ENGINE=InnoDB AUTO_INCREMENT=43167 DEFAULT CHARSET=utf8 COLLATE=utf8_bin */;
 
 -- Dumping data for table s4_dump_auth.login_history: ~5,110 rows (approximately)
 
 -- Dumping structure for table s4_dump_auth.nickname_history
 DROP TABLE IF EXISTS `nickname_history`;
 CREATE TABLE IF NOT EXISTS `nickname_history` (
-  `Id` int(11) NOT NULL AUTO_INCREMENT,
+  `Id` INTEGER NOT NULL /*!40101 AUTO_INCREMENT */,
   `AccountId` int(11) NOT NULL,
-  `Nickname` varchar(40) CHARACTER SET utf8 NOT NULL,
+  `Nickname` varchar(40) /*!40101 CHARACTER SET utf8 */ NOT NULL,
   `ExpireDate` bigint(20) DEFAULT NULL,
   PRIMARY KEY (`Id`),
+  /*!40101
   KEY `AccountId` (`AccountId`) USING BTREE,
+  */
   CONSTRAINT `nickname_history_ibfk_1` FOREIGN KEY (`AccountId`) REFERENCES `accounts` (`Id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
+) /*!40101 ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_bin */;
 
 -- Dumping data for table s4_dump_auth.nickname_history: ~0 rows (approximately)
 
